@@ -14,7 +14,7 @@ defmodule Fleetms.Release do
 
     # Fresh databases have no users and registration flag defaults off,
     # which leaves no way to create the first account. Enable it.
-    {:ok, _} = Application.ensure_all_started(:fun_with_flags)
+    {:ok, _} = Application.ensure_all_started(:fleetms)
     Fleetms.FeatureFlags.Accounts.enable_user_registration()
   end
 
