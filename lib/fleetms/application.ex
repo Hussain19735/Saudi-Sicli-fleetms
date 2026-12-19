@@ -33,7 +33,14 @@ defmodule Fleetms.Application do
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Fleetms.Supervisor]
-    Supervisor.start_link(children, opts)
+
+    with {:ok, pid} <- Supervisor.start_link(children, opts) do
+      # Compile tenant migrations now (see Fleetms.TenantMigrations)
+      # so the first organization sign-up does not time out
+      # compiling them at request time on small instances.
+      Fleetms.TenantMigrations.warm_cache!()
+      {:ok, pid}
+    end
   end
 
   # Tell Phoenix to update the endpoint configuration
