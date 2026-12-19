@@ -102,14 +102,40 @@ defmodule Fleetms.VehicleImport do
     ~r/<row[^>]*>(.*?)<\/row>/s
     |> Regex.scan(xml)
     |> Enum.map(fn [_, row] ->
-      ~r/<c\s+([^>]*)>(.*?)<\/c>|<c\s+([^>]*)\/>/s
-      |> Regex.scan(row)
-      |> Enum.map(fn
-        [_, attrs, inner] -> cell_value(attrs, inner, shared)
-        [_, _, _, _attrs] -> ""
-      end)
+      cells =
+        # Self-closing blank cells (<c r="G2" t="inlineStr" />) must match
+        # first: the paired pattern would otherwise swallow them plus the
+        # next real cell, shifting its value into the blank's column.
+        ~r/<c\s+([^>]*?)\/>|<c\s+([^>]*)>(.*?)<\/c>/s
+        |> Regex.scan(row)
+        |> Enum.with_index()
+        |> Enum.map(fn
+          {[_, attrs], idx} when attrs != "" -> {column_index(attrs, idx), ""}
+          {[_, "", attrs, inner], idx} -> {column_index(attrs, idx), cell_value(attrs, inner, shared)}
+        end)
+
+      # Excel omits blank cells from the XML. Honour each cell's reference
+      # (r="J2") and pad gaps, otherwise every value after a blank shifts
+      # into the wrong column (this dropped owner_source/notes for 76 of
+      # the 102 Key Company cars, whose driver/city/project were blank).
+      width = cells |> Enum.map(&elem(&1, 0)) |> Enum.max(fn -> -1 end)
+      by_index = Map.new(cells)
+      Enum.map(0..width//1, &Map.get(by_index, &1, ""))
     end)
     |> Enum.reject(&Enum.all?(&1, fn v -> v == "" end))
+  end
+
+  defp column_index(attrs, fallback) do
+    case Regex.run(~r/\br="([A-Z]+)\d+"/, attrs || "") do
+      [_, letters] ->
+        letters
+        |> String.to_charlist()
+        |> Enum.reduce(0, fn c, acc -> acc * 26 + (c - ?A + 1) end)
+        |> Kernel.-(1)
+
+      _ ->
+        fallback
+    end
   end
 
   defp cell_value(attrs, inner, shared) do

@@ -14,7 +14,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   def statuses, do: @statuses
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     fire_trucks? = socket.assigns.live_action == :fire_trucks
 
     {:ok,
@@ -23,7 +23,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
        active_link: if(fire_trucks?, do: :fire_trucks, else: :fleet_vehicles),
        fire_trucks?: fire_trucks?,
        editing: nil,
-       filters: %{},
+       filters: filter_params(params),
        import_result: nil,
        form_values: %{},
        import_preview: nil,
@@ -191,9 +191,27 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     _ -> []
   end
 
+  @filter_keys ~w(q status project_id city_id driver_id owner_source)
+
+  defp filter_params(params),
+    do: params |> Map.take(@filter_keys) |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    # Honour ?q= / ?owner_source=key_company etc. in the URL; previously
+    # mount ignored params so shared/bookmarked filter links did nothing.
+    filters = filter_params(params)
+
+    if filters == socket.assigns.filters do
+      {:noreply, socket}
+    else
+      {:noreply, socket |> assign(filters: filters) |> load_vehicles()}
+    end
+  end
+
   @impl true
   def handle_event("filter", params, socket) do
-    {:noreply, socket |> assign(filters: params) |> load_vehicles()}
+    {:noreply, socket |> assign(filters: filter_params(params)) |> load_vehicles()}
   end
 
   def handle_event("edit", %{"id" => id}, socket) do
