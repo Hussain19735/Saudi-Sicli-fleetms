@@ -961,3 +961,8 @@ msgstr "مركبات أخرى"
 msgid "Owner / Source"
 msgstr "المالك / المصدر"
 
+msgid "Matching vehicles"
+msgstr "المركبات المطابقة"
+
+msgid "showing first"
+msgstr "يُعرض أول"

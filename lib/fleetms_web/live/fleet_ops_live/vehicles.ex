@@ -46,26 +46,143 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     %{tenant: tenant, current_user: actor} = socket.assigns
     opts = [tenant: tenant, actor: actor]
 
-    vehicles =
-      Vehicle
-      |> then(fn q ->
-        if socket.assigns.fire_trucks?,
-          do: Ash.Query.filter(q, type == :"Fire Truck"),
-          else: Ash.Query.filter(q, type != :"Fire Truck")
-      end)
-      |> Ash.Query.limit(500)
-      |> Ash.read!(opts)
-      |> Ash.load!([:project, :city, :driver], opts)
-
-    assign(socket,
+    socket
+    |> assign(
       company_admin?: Fleetms.Accounts.Roles.company_admin?(actor && actor.roles),
-      vehicles: vehicles,
       cities: safe(City, opts),
       projects: safe(Project, opts),
       drivers: safe(Driver, opts),
       form: to_form(%{}, as: "vehicle"),
       import_form: to_form(%{}, as: "import")
     )
+    |> load_vehicles()
+  end
+
+  # Filtering happens in PostgreSQL *before* the display limit. Previously
+  # the first 500 rows were loaded and only then filtered in memory, so any
+  # matching vehicle beyond that arbitrary first page (e.g. the 102 rented
+  # Key Company cars, imported last) was invisible to search/owner filter.
+  defp load_vehicles(socket) do
+    %{tenant: tenant, current_user: actor, filters: filters, fire_trucks?: fire_trucks?} =
+      socket.assigns
+
+    opts = [tenant: tenant, actor: actor]
+    query = vehicle_query(filters, fire_trucks?)
+
+    vehicles =
+      query
+      |> Ash.Query.sort(created_at: :desc)
+      |> Ash.Query.limit(500)
+      |> Ash.read!(opts)
+      |> Ash.load!([:project, :city, :driver], opts)
+
+    assign(socket,
+      vehicles: vehicles,
+      vehicles_count: Ash.count!(query, opts),
+      key_company_count:
+        vehicle_query(%{"owner_source" => "key_company"}, fire_trucks?)
+        |> Ash.count!(opts)
+    )
+  end
+
+  @doc """
+  Server-side register query: type scope plus search/status/project/city/
+  driver/owner filters, with no limit applied (callers add limit/count).
+  """
+  def vehicle_query(filters, fire_trucks?) do
+    filters = filters || %{}
+
+    Vehicle
+    |> then(fn q ->
+      if fire_trucks?,
+        do: Ash.Query.filter(q, type == :"Fire Truck"),
+        else: Ash.Query.filter(q, type != :"Fire Truck")
+    end)
+    |> filter_search(filters["q"])
+    |> filter_eq(:status, filters["status"])
+    |> filter_eq(:project_id, filters["project_id"])
+    |> filter_eq(:city_id, filters["city_id"])
+    |> filter_eq(:driver_id, filters["driver_id"])
+    |> filter_owner(filters["owner_source"])
+  end
+
+  defp filter_eq(query, _field, value) when value in [nil, ""], do: query
+
+  defp filter_eq(query, :status, value),
+    do: Ash.Query.filter(query, status == ^value)
+
+  defp filter_eq(query, :project_id, value),
+    do: Ash.Query.filter(query, project_id == ^value)
+
+  defp filter_eq(query, :city_id, value),
+    do: Ash.Query.filter(query, city_id == ^value)
+
+  defp filter_eq(query, :driver_id, value),
+    do: Ash.Query.filter(query, driver_id == ^value)
+
+  defp filter_search(query, q) when q in [nil, ""], do: query
+
+  defp filter_search(query, q) do
+    pattern = "%" <> escape_like(String.trim(q)) <> "%"
+
+    if pattern == "%%" do
+      query
+    else
+      Ash.Query.filter(
+        query,
+        ilike(fragment("coalesce(?, '')", vehicle_number), ^pattern) or
+          ilike(fragment("coalesce(?, '')", license_plate), ^pattern) or
+          ilike(fragment("coalesce(?, '')", name), ^pattern) or
+          ilike(fragment("coalesce(?, '')", manufacturer), ^pattern) or
+          ilike(fragment("coalesce(?, '')", model_code), ^pattern) or
+          ilike(fragment("coalesce(?, '')", branch), ^pattern) or
+          ilike(fragment("coalesce(?, '')", project_name), ^pattern) or
+          ilike(fragment("coalesce(?, '')", project_number), ^pattern) or
+          ilike(fragment("coalesce(?, '')", project_manager_name), ^pattern) or
+          ilike(fragment("coalesce(?, '')", project_manager_mobile), ^pattern) or
+          ilike(fragment("coalesce(?, '')", owner_source), ^pattern) or
+          ilike(fragment("coalesce(?, '')", notes), ^pattern) or
+          ilike(fragment("coalesce(?, '')", driver.name), ^pattern) or
+          ilike(fragment("coalesce(?, '')", project.name), ^pattern) or
+          ilike(fragment("coalesce(?, '')", project.project_code), ^pattern)
+      )
+    end
+  end
+
+  defp filter_owner(query, value) when value in [nil, ""], do: query
+
+  defp filter_owner(query, "key_company") do
+    Ash.Query.filter(
+      query,
+      ilike(fragment("coalesce(?, '')", owner_source), "%المفتاح%") or
+        ilike(fragment("coalesce(?, '')", notes), "%المفتاح%") or
+        ilike(fragment("coalesce(?, '')", owner_source), "%key company%") or
+        ilike(fragment("coalesce(?, '')", notes), "%key company%") or
+        ilike(fragment("coalesce(?, '')", owner_source), "%key rent%") or
+        ilike(fragment("coalesce(?, '')", notes), "%key rent%")
+    )
+  end
+
+  defp filter_owner(query, "other") do
+    Ash.Query.filter(
+      query,
+      not ilike(fragment("coalesce(?, '')", owner_source), "%المفتاح%") and
+        not ilike(fragment("coalesce(?, '')", notes), "%المفتاح%") and
+        not ilike(fragment("coalesce(?, '')", owner_source), "%key company%") and
+        not ilike(fragment("coalesce(?, '')", notes), "%key company%") and
+        not ilike(fragment("coalesce(?, '')", owner_source), "%key rent%") and
+        not ilike(fragment("coalesce(?, '')", notes), "%key rent%")
+    )
+  end
+
+  defp filter_owner(query, value),
+    do: Ash.Query.filter(query, owner_source == ^value)
+
+  defp escape_like(value) do
+    value
+    |> String.replace("\\", "\\\\")
+    |> String.replace("%", "\\%")
+    |> String.replace("_", "\\_")
   end
 
   defp safe(resource, opts) do
@@ -75,7 +192,9 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   end
 
   @impl true
-  def handle_event("filter", params, socket), do: {:noreply, assign(socket, filters: params)}
+  def handle_event("filter", params, socket) do
+    {:noreply, socket |> assign(filters: params) |> load_vehicles()}
+  end
 
   def handle_event("edit", %{"id" => id}, socket) do
     {:noreply, assign(socket, editing: Enum.find(socket.assigns.vehicles, &(&1.id == id)))}

@@ -37,7 +37,7 @@
     </select>
     <select name="owner_source" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
       <option value=""><%= gettext("All owners / sources") %></option>
-      <option value="key_company" selected={@filters["owner_source"] == "key_company"}><%= gettext("Key Company - Rented") %></option>
+      <option value="key_company" selected={@filters["owner_source"] == "key_company"}><%= gettext("Key Company - Rented") %> (<%= @key_company_count %>)</option>
       <option value="other" selected={@filters["owner_source"] == "other"}><%= gettext("Other vehicles") %></option>
     </select>
     <select name="driver_id" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
@@ -45,6 +45,11 @@
       <%= for d <- @drivers do %><option value={d.id} selected={@filters["driver_id"] == d.id}><%= d.name %></option><% end %>
     </select>
   </form>
+
+  <p class="text-sm text-gray-600 dark:text-gray-300">
+    <%= gettext("Matching vehicles") %>: <strong><bdi dir="ltr"><%= @vehicles_count %></bdi></strong>
+    <span :if={@vehicles_count > length(@vehicles)}>(<%= gettext("showing first") %> <bdi dir="ltr"><%= length(@vehicles) %></bdi>)</span>
+  </p>
 
   <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
     <table class="w-full text-sm">
@@ -69,7 +74,7 @@
         </tr>
       </thead>
       <tbody>
-        <%= for v <- FleetmsWeb.FleetOpsLive.Vehicles.filtered(@vehicles, @filters) do %>
+        <%= for v <- @vehicles do %>
           <tr class={"border-t dark:border-gray-700 dark:text-gray-100 " <> if(FleetmsWeb.FleetOpsLive.Vehicles.key_company?(v), do: "bg-amber-50 dark:bg-amber-900/30", else: "")}>
             <td class="px-3 py-3 font-medium"><%= v.vehicle_number || v.name %></td>
             <td class="px-3 py-3"><%= v.license_plate %></td>
