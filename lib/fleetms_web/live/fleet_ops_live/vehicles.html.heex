@@ -58,7 +58,10 @@
               <td class="px-3 py-3"><span class={"px-2 py-1 rounded-full text-xs #{cls}"}><%= text %></span></td>
             <% end %>
             <td class="px-3 py-3"><span class="px-2 py-1 rounded-full text-xs bg-red-50 text-red-700"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(v.status || "Active")) %></span></td>
-            <td class="px-3 py-3"><button phx-click="edit" phx-value-id={v.id} class="text-red-600 font-medium"><%= gettext("Edit") %></button></td>
+            <td class="px-3 py-3 whitespace-nowrap">
+              <button phx-click="edit" phx-value-id={v.id} class="text-red-600 font-medium"><%= gettext("Edit") %></button>
+              <button :if={@company_admin?} phx-click="delete" phx-value-id={v.id} data-confirm={gettext("Delete this vehicle permanently?")} class="ms-3 text-red-700 font-medium"><%= gettext("Delete") %></button>
+            </td>
           </tr>
         <% end %>
         <tr :if={@vehicles == []}><td colspan="12" class="px-4 py-8 text-center text-gray-500"><%= gettext("No vehicles yet") %></td></tr>

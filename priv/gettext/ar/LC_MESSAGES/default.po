@@ -594,8 +594,6 @@ msgstr "الحوادث"
 msgid "Cost"
 msgstr "التكلفة"
 
-msgid "Vehicle not found"
-msgstr "المركبة غير موجودة"
 
 msgid "Breakdown Report"
 msgstr "بلاغ العطل"
@@ -869,3 +867,15 @@ msgstr "أضف رقم واتساب الصيانة واحفظ قبل إرسال �
 
 msgid "Saudi numbers starting with 05 are converted automatically to international format (9665...). Save settings before testing."
 msgstr "الأرقام السعودية التي تبدأ بـ05 تُحوَّل تلقائيًا إلى الصيغة الدولية (9665...). احفظ الإعدادات قبل الاختبار."
+
+msgid "Delete this vehicle permanently?"
+msgstr "حذف هذه المركبة نهائيًا؟"
+
+msgid "Vehicle deleted"
+msgstr "تم حذف المركبة"
+
+msgid "Vehicle not found"
+msgstr "المركبة غير موجودة"
+
+msgid "Only Company Admin can delete vehicles"
+msgstr "حذف المركبات متاح لمدير الشركة فقط"

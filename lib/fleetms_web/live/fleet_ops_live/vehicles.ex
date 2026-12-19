@@ -22,7 +22,8 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
        filters: %{},
        import_result: nil,
        form_values: %{},
-       import_preview: nil
+       import_preview: nil,
+       company_admin?: false
      )
      |> allow_upload(:import_file,
        accept: ~w(.csv .xlsx),
@@ -38,10 +39,12 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
     vehicles =
       Vehicle
-      |> Ash.Query.limit(500) |> Ash.read!(opts)
+      |> Ash.Query.limit(500)
+      |> Ash.read!(opts)
       |> Ash.load!([:project, :city, :driver], opts)
 
     assign(socket,
+      company_admin?: Fleetms.Accounts.Roles.company_admin?(actor && actor.roles),
       vehicles: vehicles,
       cities: safe(City, opts),
       projects: safe(Project, opts),
@@ -59,10 +62,64 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
   @impl true
   def handle_event("filter", params, socket), do: {:noreply, assign(socket, filters: params)}
+
   def handle_event("edit", %{"id" => id}, socket) do
     {:noreply, assign(socket, editing: Enum.find(socket.assigns.vehicles, &(&1.id == id)))}
   end
+
   def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    %{tenant: tenant, current_user: actor} = socket.assigns
+
+    if Fleetms.Accounts.Roles.company_admin?(actor && actor.roles) do
+      vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == id))
+
+      cond do
+        is_nil(vehicle) ->
+          {:noreply, put_flash(socket, :error, gettext("Vehicle not found"))}
+
+        true ->
+          old = %{
+            id: vehicle.id,
+            name: vehicle.name,
+            vehicle_number: vehicle.vehicle_number,
+            license_plate: vehicle.license_plate,
+            manufacturer: vehicle.manufacturer,
+            model_code: vehicle.model_code,
+            year: vehicle.year,
+            status: to_string(vehicle.status || "")
+          }
+
+          vehicle = Ash.load!(vehicle, [:photos], tenant: tenant, actor: actor)
+
+          case Ash.destroy(vehicle, tenant: tenant, actor: actor) do
+            :ok ->
+              Fleetms.Notifications.audit(
+                tenant,
+                actor,
+                "vehicle_deleted",
+                "vehicle",
+                vehicle.id,
+                old,
+                nil,
+                vehicle_id: vehicle.id
+              )
+
+              {:noreply,
+               socket
+               |> assign(editing: nil)
+               |> load()
+               |> put_flash(:info, gettext("Vehicle deleted"))}
+
+            {:error, error} ->
+              {:noreply, put_flash(socket, :error, FleetmsWeb.FriendlyErrors.message(error))}
+          end
+      end
+    else
+      {:noreply, put_flash(socket, :error, gettext("Only Company Admin can delete vehicles"))}
+    end
+  end
 
   def handle_event("save", %{"vehicle" => params}, socket) do
     %{tenant: tenant, current_user: actor, editing: editing} = socket.assigns
@@ -81,10 +138,17 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
     case result do
       {:ok, _} ->
-        {:noreply, socket |> assign(editing: nil, form_values: %{}) |> load() |> put_flash(:info, gettext("Saved successfully"))}
+        {:noreply,
+         socket
+         |> assign(editing: nil, form_values: %{})
+         |> load()
+         |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, error} ->
-        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
+        {:noreply,
+         socket
+         |> assign(form_values: params)
+         |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
     end
   end
 
@@ -155,10 +219,12 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     |> Map.take(allowed)
     |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
     |> Map.put_new("type", "Pickup Truck")
-    |> then(fn p -> if p["name"] in [nil, ""], do: Map.put(p, "name", p["vehicle_number"] || p["license_plate"] || "Vehicle"), else: p end)
+    |> then(fn p ->
+      if p["name"] in [nil, ""],
+        do: Map.put(p, "name", p["vehicle_number"] || p["license_plate"] || "Vehicle"),
+        else: p
+    end)
   end
-
-
 
   # CSV import: header row in English or Arabic. Recognized columns:
   # vehicle_number, plate/license_plate, manufacturer, model, year, odometer/mileage,
@@ -188,7 +254,8 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     end
   end
 
-  defp split_row(row), do: row |> String.split(",") |> Enum.map(&(&1 |> String.trim() |> String.trim("\"")))
+  defp split_row(row),
+    do: row |> String.split(",") |> Enum.map(&(&1 |> String.trim() |> String.trim("\"")))
 
   defp normalize_header(h) do
     h = h |> String.trim() |> String.downcase()
@@ -251,11 +318,29 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   defp empty_nil(v) when v in [nil, ""], do: nil
   defp empty_nil(v), do: v
   defp parse_int(nil), do: nil
-  defp parse_int(v), do: case(Integer.parse(v), do: ({n, _} -> n; _ -> nil))
+
+  defp parse_int(v),
+    do:
+      case(Integer.parse(v),
+        do: (
+          {n, _} -> n
+          _ -> nil
+        )
+      )
+
   defp parse_decimal(nil), do: nil
-  defp parse_decimal(v), do: case(Decimal.parse(v), do: ({d, _} -> d; _ -> nil))
+
+  defp parse_decimal(v),
+    do:
+      case(Decimal.parse(v),
+        do: (
+          {d, _} -> d
+          _ -> nil
+        )
+      )
 
   defp parse_status(nil), do: "Active"
+
   defp parse_status(v) do
     cond do
       v in ["Active", "نشطة", "نشط"] -> "Active"

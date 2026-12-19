@@ -273,7 +273,6 @@ defmodule Fleetms.VehicleManagement.Vehicle do
 
     policy action(:destroy) do
       authorize_if IsAdmin
-      authorize_if IsFleetManager
     end
   end
 
@@ -547,7 +546,9 @@ defmodule Fleetms.VehicleManagement.Vehicle do
           service_reminders =
             changeset
             |> Ash.Changeset.get_attribute(:id)
-            |> Fleetms.VehicleMaintenance.ServiceReminder.get_by_vehicle_id!(tenant: changeset.tenant)
+            |> Fleetms.VehicleMaintenance.ServiceReminder.get_by_vehicle_id!(
+              tenant: changeset.tenant
+            )
 
           mileage = Ash.Changeset.get_attribute(changeset, :mileage)
 
@@ -579,7 +580,9 @@ defmodule Fleetms.VehicleManagement.Vehicle do
           # Here, I access photos to delete by calling `deleted_vehicle.photos` because `photos` is already loaded when the
           # Vehicle to delete was queried with `get_by_id/1` and passed to `Ash.destroy` in the FleetmsWeb.VehicleLive.List LiveView.
           # If calling this action from somewhere else, make sure `photos` is loaded otherwise this action will fail.
-          Enum.map(deleted_vehicle.photos, fn
+          photos = if is_list(deleted_vehicle.photos), do: deleted_vehicle.photos, else: []
+
+          Enum.map(photos, fn
             vehicle_photo ->
               Fleetms.VehiclePhoto.delete({vehicle_photo.filename, deleted_vehicle})
           end)
