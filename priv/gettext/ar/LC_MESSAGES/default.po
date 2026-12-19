@@ -662,3 +662,87 @@ msgstr "مرحبًا بكم في نظام إدارة ومتابعة أسطول �
 
 msgid "Quick links"
 msgstr "روابط سريعة"
+
+msgid "Project number"
+msgstr "رقم المشروع"
+
+msgid "Employee number"
+msgstr "الرقم الوظيفي"
+
+msgid "Invoice number"
+msgstr "رقم الفاتورة"
+
+msgid "Vehicle number"
+msgstr "رقم المركبة"
+
+msgid "Plate number"
+msgstr "رقم اللوحة"
+
+msgid "This value"
+msgstr "هذه القيمة"
+
+msgid "%{field} %{value} is already in use. Please choose another one"
+msgstr "%{field} %{value} مستخدم أصلًا، اختر رقمًا آخر"
+
+msgid "%{field} is already in use. Please choose another one"
+msgstr "%{field} مستخدم أصلًا، اختر قيمة أخرى"
+
+msgid "%{field} is required"
+msgstr "%{field} مطلوب"
+
+msgid "%{field} is not valid. Please check it"
+msgstr "%{field} غير صحيح، تحقق منه"
+
+msgid "Could not save. Please check the data and try again"
+msgstr "تعذر الحفظ، تحقق من البيانات وحاول مرة أخرى"
+
+msgid "You do not have permission to do this"
+msgstr "ليس لديك صلاحية لتنفيذ هذا الإجراء"
+
+msgid "Export Excel"
+msgstr "تصدير Excel"
+
+msgid "Print / PDF"
+msgstr "طباعة / PDF"
+
+msgid "Status filter"
+msgstr "فلتر الحالة"
+
+msgid "records"
+msgstr "سجل"
+
+msgid "Document Expiries"
+msgstr "انتهاءات المستندات"
+
+msgid "Upload an Excel (.xlsx) or CSV file with many vehicles. You will preview before importing."
+msgstr "ارفع ملف Excel (.xlsx) أو CSV فيه سيارات كثيرة، وستعاينه قبل الاستيراد."
+
+msgid "Download import template"
+msgstr "تنزيل قالب الاستيراد"
+
+msgid "Preview file"
+msgstr "معاينة الملف"
+
+msgid "vehicles ready to import"
+msgstr "مركبة جاهزة للاستيراد"
+
+msgid "Confirm import"
+msgstr "تأكيد الاستيراد"
+
+msgid "Or paste CSV content"
+msgstr "أو الصق محتوى CSV"
+
+msgid "Preview ready. Review then confirm import"
+msgstr "المعاينة جاهزة، راجع ثم أكّد الاستيراد"
+
+msgid "Choose a CSV or Excel file first"
+msgstr "اختر ملف CSV أو Excel أولًا"
+
+msgid "Row"
+msgstr "صف"
+
+msgid "Maintenance Cost by Project"
+msgstr "تكلفة الصيانة حسب المشروع"
+
+msgid "Project number / name"
+msgstr "رقم / اسم المشروع"

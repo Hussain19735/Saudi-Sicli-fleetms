@@ -16,7 +16,19 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(active_link: :fleet_vehicles, editing: nil, filters: %{}, import_result: nil)
+     |> assign(
+       active_link: :fleet_vehicles,
+       editing: nil,
+       filters: %{},
+       import_result: nil,
+       form_values: %{},
+       import_preview: nil
+     )
+     |> allow_upload(:import_file,
+       accept: ~w(.csv .xlsx),
+       max_entries: 1,
+       max_file_size: 10_000_000
+     )
      |> load()}
   end
 
@@ -26,7 +38,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
     vehicles =
       Vehicle
-      |> Ash.read!(opts)
+      |> Ash.Query.limit(500) |> Ash.read!(opts)
       |> Ash.load!([:project, :city, :driver], opts)
 
     assign(socket,
@@ -40,7 +52,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   end
 
   defp safe(resource, opts) do
-    Ash.read!(resource, opts)
+    resource |> Ash.Query.limit(500) |> Ash.read!(opts)
   rescue
     _ -> []
   end
@@ -69,10 +81,57 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
     case result do
       {:ok, _} ->
-        {:noreply, socket |> assign(editing: nil) |> load() |> put_flash(:info, gettext("Saved successfully"))}
+        {:noreply, socket |> assign(editing: nil, form_values: %{}) |> load() |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, error} ->
-        {:noreply, put_flash(socket, :error, msg(error))}
+        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
+    end
+  end
+
+  def handle_event("validate_import", _params, socket), do: {:noreply, socket}
+
+  def handle_event("preview_import", _params, socket) do
+    result =
+      consume_uploaded_entries(socket, :import_file, fn %{path: path}, entry ->
+        content = File.read!(path)
+        {:ok, Fleetms.VehicleImport.parse(entry.client_name, content)}
+      end)
+      |> List.first()
+
+    case result do
+      {:ok, rows} ->
+        {:noreply,
+         socket
+         |> assign(import_preview: rows, import_result: nil)
+         |> put_flash(:info, gettext("Preview ready. Review then confirm import"))}
+
+      {:error, msg} ->
+        {:noreply, put_flash(socket, :error, msg)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Choose a CSV or Excel file first"))}
+    end
+  end
+
+  def handle_event("confirm_import", _params, socket) do
+    %{tenant: tenant, current_user: actor, import_preview: rows} = socket.assigns
+
+    if rows do
+      lookups = %{
+        cities: socket.assigns.cities,
+        projects: socket.assigns.projects,
+        drivers: socket.assigns.drivers
+      }
+
+      result = Fleetms.VehicleImport.import_rows(rows, tenant, actor, lookups)
+
+      {:noreply,
+       socket
+       |> assign(import_preview: nil, import_result: result)
+       |> load()
+       |> put_flash(:info, gettext("Import finished"))}
+    else
+      {:noreply, socket}
     end
   end
 
@@ -99,12 +158,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     |> then(fn p -> if p["name"] in [nil, ""], do: Map.put(p, "name", p["vehicle_number"] || p["license_plate"] || "Vehicle"), else: p end)
   end
 
-  defp msg(error) do
-    m = Exception.message(error)
-    if String.contains?(m, "Forbidden"), do: gettext("You do not have permission"), else: m
-  rescue
-    _ -> gettext("Could not save")
-  end
+
 
   # CSV import: header row in English or Arabic. Recognized columns:
   # vehicle_number, plate/license_plate, manufacturer, model, year, odometer/mileage,
@@ -128,7 +182,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
                |> Ash.Changeset.for_create(:create, params, tenant: tenant, actor: actor)
                |> Ash.create() do
             {:ok, _} -> %{acc | created: acc.created + 1}
-            {:error, e} -> %{acc | errors: acc.errors ++ [msg(e)]}
+            {:error, e} -> %{acc | errors: acc.errors ++ [FleetmsWeb.FriendlyErrors.message(e)]}
           end
         end)
     end
@@ -236,8 +290,12 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   defp match_filter("", _), do: true
   defp match_filter(want, got), do: to_string(want) == to_string(got)
 
-  def val(nil, _), do: ""
-  def val(record, field), do: Map.get(record, field) || ""
+  def val(values, record, field) do
+    case Map.get(values || %{}, to_string(field)) do
+      nil -> (record && Map.get(record, field)) || ""
+      v -> v
+    end
+  end
 
   def expiry_badge(nil), do: {"—", "bg-gray-100 text-gray-600"}
 

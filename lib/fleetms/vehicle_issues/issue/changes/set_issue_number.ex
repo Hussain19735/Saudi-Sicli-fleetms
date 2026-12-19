@@ -1,26 +1,39 @@
 defmodule Fleetms.VehicleIssues.Issue.Changes.SetIssueNumber do
+  @moduledoc """
+  Assigns the next breakdown number atomically: a single UPDATE ...
+  RETURNING on the tenant sequence row, so concurrent submissions can
+  never receive the same number (the previous read-then-increment raced).
+  """
   use Ash.Resource.Change
 
   def change(changeset, _opts, %Ash.Resource.Change.Context{actor: actor, tenant: tenant}) do
-    # TODO: Be sure to verify that the `lock` on the sequence does actually work and the record can not be updated during this transaction.
-    sequence =
-      case Fleetms.Common.Sequence.get_issue_resource_sequence(actor: actor, tenant: tenant) do
-        {:ok, sequence} ->
-          sequence
+    number = next_number(actor, tenant)
+    Ash.Changeset.force_change_attribute(changeset, :issue_number, number)
+  end
 
-        _ ->
-          Fleetms.Common.Sequence
-          |> Ash.Changeset.for_create(:create, %{})
-          |> Ash.Changeset.force_change_attribute(:resource_name, :issue)
-          |> Ash.Changeset.force_change_attribute(:current_count, 1)
-          |> Ash.create!(actor: actor, tenant: tenant)
-      end
+  defp next_number(actor, tenant) do
+    schema = to_string(tenant)
 
-    changeset
-    |> Ash.Changeset.force_change_attribute(:issue_number, sequence.current_count)
-    |> Ash.Changeset.after_action(fn _changeset, created_issue ->
-      Fleetms.Common.Sequence.increment!(sequence, actor: actor, tenant: tenant)
-      {:ok, created_issue}
-    end)
+    sql = """
+    UPDATE "#{schema}".sequences
+    SET current_count = current_count + 1
+    WHERE resource_name = 'issue'
+    RETURNING current_count - 1
+    """
+
+    case Ecto.Adapters.SQL.query(Fleetms.Repo, sql, []) do
+      {:ok, %{rows: [[number]]}} ->
+        number
+
+      _ ->
+        # No sequence row yet: create it starting at 1, then take number 1.
+        Fleetms.Common.Sequence
+        |> Ash.Changeset.for_create(:create, %{})
+        |> Ash.Changeset.force_change_attribute(:resource_name, :issue)
+        |> Ash.Changeset.force_change_attribute(:current_count, 2)
+        |> Ash.create!(actor: actor, tenant: tenant)
+
+        1
+    end
   end
 end

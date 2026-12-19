@@ -2,8 +2,14 @@ defmodule FleetmsWeb.FleetOpsLive.Stage3Helpers do
   @moduledoc false
   def opts(socket), do: [tenant: socket.assigns.tenant, actor: socket.assigns.current_user]
 
+  # Bounded lists: newest 500 rows max, so a huge tenant cannot blow up
+  # memory/render time. Filters narrow further in the UI.
   def safe_read(resource, opts, load \\ []) do
-    resource |> Ash.read!(opts) |> Ash.load!(load, opts)
+    resource
+    |> Ash.Query.sort(created_at: :desc)
+    |> Ash.Query.limit(500)
+    |> Ash.read!(opts)
+    |> Ash.load!(load, opts)
   rescue
     _ -> []
   end
@@ -14,12 +20,8 @@ defmodule FleetmsWeb.FleetOpsLive.Stage3Helpers do
     |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
   end
 
-  def error_message(error) do
-    msg = Exception.message(error)
-    if String.contains?(msg, "Forbidden"), do: "You do not have permission", else: msg
-  rescue
-    _ -> "Could not save"
-  end
+  def error_message(error, params \\ %{}),
+    do: FleetmsWeb.FriendlyErrors.message(error, params)
 
   def maintenance?(user), do: Fleetms.Accounts.Roles.maintenance_team?(user && user.roles)
 end
@@ -376,7 +378,7 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(active_link: :workshops, editing: nil, search: "") |> load()}
+    {:ok, socket |> assign(active_link: :workshops, editing: nil, search: "", form_values: %{}) |> load()}
   end
 
   defp load(socket) do
@@ -414,12 +416,12 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
       {:ok, _} ->
         {:noreply,
          socket
-         |> assign(editing: nil)
+         |> assign(editing: nil, form_values: %{})
          |> load()
          |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, e} ->
-        {:noreply, put_flash(socket, :error, error_message(e))}
+        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, error_message(e, params))}
     end
   end
 
@@ -459,8 +461,12 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
     }
   end
 
-  def field_value(nil, _), do: ""
-  def field_value(record, field), do: Map.get(record, field) || ""
+  def field_value(values, record, field) do
+    case Map.get(values || %{}, to_string(field)) do
+      nil -> (record && Map.get(record, field)) || ""
+      v -> v
+    end
+  end
 end
 
 defmodule FleetmsWeb.FleetOpsLive.Invoices do
@@ -481,7 +487,7 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(active_link: :invoices, editing: nil, filters: %{"q" => "", "status" => ""})
+     |> assign(active_link: :invoices, editing: nil, form_values: %{}, filters: %{"q" => "", "status" => ""})
      |> load()}
   end
 
@@ -523,12 +529,12 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
       {:ok, _} ->
         {:noreply,
          socket
-         |> assign(editing: nil)
+         |> assign(editing: nil, form_values: %{})
          |> load()
          |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, e} ->
-        {:noreply, put_flash(socket, :error, error_message(e))}
+        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, error_message(e, params))}
     end
   end
 
@@ -541,8 +547,12 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
     end)
   end
 
-  def field_value(nil, _), do: ""
-  def field_value(record, field), do: Map.get(record, field) || ""
+  def field_value(values, record, field) do
+    case Map.get(values || %{}, to_string(field)) do
+      nil -> (record && Map.get(record, field)) || ""
+      v -> v
+    end
+  end
 end
 
 defmodule FleetmsWeb.FleetOpsLive.VehicleHistory do

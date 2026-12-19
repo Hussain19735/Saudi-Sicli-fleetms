@@ -110,13 +110,22 @@ config :fun_with_flags, :cache_bust_notifications,
 
 config :fleetms, Oban,
   engine: Oban.Engines.Basic,
-  queues: [default: 10, mailers: 20, vehicle_general_reminders: 50],
+  queues: [
+    default: 10,
+    mailers: 5,
+    notifications: 5,
+    expiry_alerts: 2,
+    vehicle_general_reminders: 10
+  ],
   repo: Fleetms.Repo,
   plugins: [
+    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
     {Oban.Plugins.Cron,
      crontab: [
        # Runs Daily
-       {"0 0 * * *", Fleetms.VehicleManagement.Workers.UpdateVehicleGeneralReminderStatuses}
+       {"0 0 * * *", Fleetms.VehicleManagement.Workers.UpdateVehicleGeneralReminderStatuses},
+       # Daily document-expiry scan (counts/logs only; sends nothing)
+       {"30 5 * * *", Fleetms.Workers.ExpiryScanWorker}
      ]}
   ]
 

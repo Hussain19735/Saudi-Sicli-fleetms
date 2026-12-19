@@ -81,14 +81,14 @@
         ] do %>
           <div>
             <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= Gettext.gettext(FleetmsWeb.Gettext, label) %></label>
-            <input type={type} name={"vehicle[#{field}]"} value={FleetmsWeb.FleetOpsLive.Vehicles.val(@editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+            <input type={type} name={"vehicle[#{field}]"} value={FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
           </div>
         <% end %>
         <div>
           <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= gettext("Status") %></label>
           <select name="vehicle[status]" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
             <%= for s <- FleetmsWeb.FleetOpsLive.Vehicles.statuses() do %>
-              <option value={s} selected={to_string(FleetmsWeb.FleetOpsLive.Vehicles.val(@editing, :status)) == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
+              <option value={s} selected={to_string(FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, :status)) == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
             <% end %>
           </select>
         </div>
@@ -96,21 +96,21 @@
           <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= gettext("Project") %></label>
           <select name="vehicle[project_id]" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
             <option value="">—</option>
-            <%= for p <- @projects do %><option value={p.id} selected={FleetmsWeb.FleetOpsLive.Vehicles.val(@editing, :project_id) == p.id}><%= p.project_code %> — <%= p.name %></option><% end %>
+            <%= for p <- @projects do %><option value={p.id} selected={FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, :project_id) == p.id}><%= p.project_code %> — <%= p.name %></option><% end %>
           </select>
         </div>
         <div>
           <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= gettext("City") %></label>
           <select name="vehicle[city_id]" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
             <option value="">—</option>
-            <%= for c <- @cities do %><option value={c.id} selected={FleetmsWeb.FleetOpsLive.Vehicles.val(@editing, :city_id) == c.id}><%= c.name_ar %> / <%= c.name_en %></option><% end %>
+            <%= for c <- @cities do %><option value={c.id} selected={FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, :city_id) == c.id}><%= c.name_ar %> / <%= c.name_en %></option><% end %>
           </select>
         </div>
         <div>
           <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= gettext("Driver") %></label>
           <select name="vehicle[driver_id]" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
             <option value="">—</option>
-            <%= for d <- @drivers do %><option value={d.id} selected={FleetmsWeb.FleetOpsLive.Vehicles.val(@editing, :driver_id) == d.id}><%= d.name %></option><% end %>
+            <%= for d <- @drivers do %><option value={d.id} selected={FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, :driver_id) == d.id}><%= d.name %></option><% end %>
           </select>
         </div>
         <div class="flex items-end gap-2">
@@ -122,14 +122,33 @@
 
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 md:p-6">
       <h2 class="font-bold mb-2 dark:text-white"><%= gettext("Import Vehicles (Excel/CSV)") %></h2>
-      <p class="text-sm text-gray-500 mb-3"><%= gettext("Save your Excel file as CSV, then paste its content here. First row must be headers.") %></p>
+      <p class="text-sm text-gray-500 mb-3"><%= gettext("Upload an Excel (.xlsx) or CSV file with many vehicles. You will preview before importing.") %></p>
+      <a href="/vehicles/import-template.csv" class="inline-block mb-3 text-red-600 font-medium"><%= gettext("Download import template") %></a>
+      <.form for={@import_form} phx-submit="preview_import" phx-change="validate_import">
+        <.live_file_input upload={@uploads.import_file} class="w-full text-sm dark:text-gray-200" />
+        <button class="mt-3 bg-gray-900 dark:bg-red-600 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Preview file") %></button>
+      </.form>
+      <div :if={@import_preview} class="mt-3 text-sm dark:text-gray-200">
+        <p class="font-medium"><%= length(@import_preview) %> <%= gettext("vehicles ready to import") %></p>
+        <ul class="mt-1 max-h-32 overflow-auto">
+          <%= for row <- Enum.take(@import_preview, 10) do %>
+            <li><%= row[:vehicle_number] %> — <%= row[:license_plate] %> — <%= row[:manufacturer] %> <%= row[:model_code] %></li>
+          <% end %>
+        </ul>
+        <button phx-click="confirm_import" class="mt-3 bg-green-700 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Confirm import") %></button>
+      </div>
+      <details class="mt-4">
+        <summary class="text-sm text-gray-500 cursor-pointer"><%= gettext("Or paste CSV content") %></summary>
       <.form for={@import_form} phx-submit="import_csv">
         <textarea name="import[csv]" rows="8" dir="ltr" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white text-xs" placeholder="vehicle_number,plate,manufacturer,model,year,odometer,city,project,driver,insurance_expiry,registration_expiry,inspection_expiry,status"></textarea>
         <button class="mt-3 bg-gray-900 dark:bg-red-600 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Import") %></button>
       </.form>
+      </details>
       <div :if={@import_result} class="mt-3 text-sm dark:text-gray-200">
         <%= gettext("Created") %>: <%= @import_result.created %>
-        <%= for e <- @import_result.errors do %><div class="text-red-600"><%= e %></div><% end %>
+        <%= for e <- @import_result.errors do %>
+          <div class="text-red-600"><%= if is_map(e), do: "#{gettext("Row")} #{e.line}: #{e.message}", else: e %></div>
+        <% end %>
       </div>
     </div>
   </div>

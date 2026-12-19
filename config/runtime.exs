@@ -21,15 +21,6 @@ swoosh_configs =
 config :fleetms, Fleetms.Mailer, swoosh_configs
 config :swoosh, :api_client, Swoosh.ApiClient.Req
 
-# WhatsApp is an optional server-side integration. Missing credentials keep it disabled.
-whatsapp_settings =
-  case Fleetms.Integrations.WhatsApp.Config.load(&System.get_env/1) do
-    {:ok, settings} -> settings
-    {:error, reason} -> raise "WhatsApp configuration error: #{reason}"
-  end
-
-config :fleetms, :whatsapp, whatsapp_settings
-
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration
@@ -54,17 +45,6 @@ end
 #   app_domain: env!("PHX_HOST", :string, "example.com")
 
 if config_env() == :prod do
-  sharepoint_settings =
-    preview_mode = System.get_env("FLEETMS_PREVIEW_MODE") == "true"
-    runtime_env = if preview_mode, do: :dev, else: :prod
-
-    case Fleetms.Integrations.SharePoint.Config.load(&System.get_env/1, runtime_env) do
-      {:ok, settings} -> settings
-      {:error, reason} -> raise "Fleet data adapter configuration error: #{reason}"
-    end
-
-  config :fleetms, :fleet_data_adapter, sharepoint_settings
-
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """
@@ -78,6 +58,10 @@ if config_env() == :prod do
     # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
+    queue_target: 5_000,
+    queue_interval: 1_000,
+    timeout: 15_000,
+    connect_timeout: 10_000,
     socket_options: maybe_ipv6
 
   # The secret key base is used to sign/encrypt cookies and other secrets.

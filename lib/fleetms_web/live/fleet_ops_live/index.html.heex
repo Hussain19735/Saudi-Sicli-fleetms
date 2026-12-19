@@ -22,31 +22,31 @@
               <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
                 <option value=""><%= gettext("Select city") %></option>
                 <%= for c <- @cities do %>
-                  <option value={c.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field) == c.id}><%= c.name_ar %> / <%= c.name_en %></option>
+                  <option value={c.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@form_values, @editing, field) == c.id}><%= c.name_ar %> / <%= c.name_en %></option>
                 <% end %>
               </select>
             <% :project -> %>
               <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
                 <option value=""><%= gettext("Select project") %></option>
                 <%= for p <- @projects do %>
-                  <option value={p.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field) == p.id}><%= p.project_code %> — <%= p.name %></option>
+                  <option value={p.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@form_values, @editing, field) == p.id}><%= p.project_code %> — <%= p.name %></option>
                 <% end %>
               </select>
             <% :vehicle -> %>
               <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
                 <option value=""><%= gettext("Select vehicle") %></option>
                 <%= for v <- @vehicles do %>
-                  <option value={v.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field) == v.id}><%= v.vehicle_number || v.license_plate || v.name %></option>
+                  <option value={v.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@form_values, @editing, field) == v.id}><%= v.vehicle_number || v.license_plate || v.name %></option>
                 <% end %>
               </select>
             <% :project_status -> %>
               <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
                 <%= for s <- [:active, :on_hold, :completed, :cancelled] do %>
-                  <option value={s} selected={to_string(FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field)) == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
+                  <option value={s} selected={to_string(FleetmsWeb.FleetOpsLive.Index.field_value(@form_values, @editing, field)) == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
                 <% end %>
               </select>
             <% _ -> %>
-              <input type={type} name={"record[#{field}]"} value={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+              <input type={type} name={"record[#{field}]"} value={FleetmsWeb.FleetOpsLive.Index.field_value(@form_values, @editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
           <% end %>
         </div>
       <% end %>

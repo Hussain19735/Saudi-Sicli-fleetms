@@ -53,7 +53,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   @impl true
   def mount(_params, _session, socket) do
     kind = socket.assigns.live_action
-    {:ok, socket |> assign(kind: kind, active_link: kind, editing: nil, search: "") |> load()}
+    {:ok, socket |> assign(kind: kind, active_link: kind, editing: nil, search: "", form_values: %{}) |> load()}
   end
 
   defp load(socket) do
@@ -63,7 +63,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
     records =
       cfg.resource
-      |> Ash.read!(opts)
+      |> Ash.Query.limit(500) |> Ash.read!(opts)
       |> Ash.load!([:city, :project, :vehicle] |> Enum.filter(&(&1 in loadable(kind))), opts)
 
     socket
@@ -81,7 +81,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   defp loadable(_), do: []
 
   defp safe_read(resource, opts) do
-    Ash.read!(resource, opts)
+    resource |> Ash.Query.limit(500) |> Ash.read!(opts)
   rescue
     _ -> []
   end
@@ -91,10 +91,10 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
   def handle_event("edit", %{"id" => id}, socket) do
     record = Enum.find(socket.assigns.records, &(&1.id == id))
-    {:noreply, assign(socket, editing: record)}
+    {:noreply, assign(socket, editing: record, form_values: %{})}
   end
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil, form_values: %{})}
 
   def handle_event("save", %{"record" => params}, socket) do
     %{tenant: tenant, current_user: actor, kind: kind, editing: editing} = socket.assigns
@@ -115,10 +115,10 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     case result do
       {:ok, _} ->
         {:noreply,
-         socket |> assign(editing: nil) |> load() |> put_flash(:info, gettext("Saved successfully"))}
+         socket |> assign(editing: nil, form_values: %{}) |> load() |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, error} ->
-        {:noreply, put_flash(socket, :error, error_message(error))}
+        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
     end
   end
 
@@ -141,12 +141,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
   end
 
-  defp error_message(error) do
-    msg = Exception.message(error)
-    if String.contains?(msg, "Forbidden"), do: gettext("You do not have permission"), else: msg
-  rescue
-    _ -> gettext("Could not save")
-  end
+
 
   def filtered(records, ""), do: records
 
@@ -169,6 +164,10 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
   def cell(record, field), do: Map.get(record, field)
 
-  def field_value(nil, _field), do: ""
-  def field_value(record, field), do: Map.get(record, field) || ""
+  def field_value(values, record, field) do
+    case Map.get(values || %{}, to_string(field)) do
+      nil -> (record && Map.get(record, field)) || ""
+      v -> v
+    end
+  end
 end

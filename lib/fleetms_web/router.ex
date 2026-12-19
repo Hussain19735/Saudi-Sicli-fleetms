@@ -35,6 +35,11 @@ defmodule FleetmsWeb.Router do
   end
 
   scope "/", FleetmsWeb do
+    pipe_through :api
+    get "/healthz", HealthController, :show
+  end
+
+  scope "/", FleetmsWeb do
     pipe_through [:browser, :public_layout]
 
     get "/", PageController, :home
@@ -59,6 +64,9 @@ defmodule FleetmsWeb.Router do
       live "/breakdowns", FleetOpsLive.Breakdowns, :index
       live "/workshops", FleetOpsLive.Workshops, :index
       live "/invoices", FleetOpsLive.Invoices, :index
+      live "/sicli-reports", FleetOpsLive.Reports, :index
+      get "/reports/export.csv", ReportExportController, :export
+      get "/vehicles/import-template.csv", ReportExportController, :template
       live "/fleet-vehicles/:id/history", FleetOpsLive.VehicleHistory, :index
       live "/vehicles", VehicleLive.List, :index
       live "/vehicles/filter_form", VehicleLive.List, :filter_form

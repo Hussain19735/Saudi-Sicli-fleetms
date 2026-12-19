@@ -1,159 +1,161 @@
 defmodule Fleetms.Dashboard.KpiStats do
   @moduledoc """
-  Saudi Sicli dashboard KPIs (stage 2), computed from real tenant data:
-  vehicles, issues (breakdown reports) and work orders (maintenance cost).
-  Invoices/workshops arrive in later stages, so pending invoices is 0
-  and workshop performance is grouped by assigned technician/vendor labels
-  only when present in work-order data.
+  Saudi Sicli dashboard KPIs computed with SQL aggregates in the tenant
+  schema (performance hardening): counts/sums/group-bys run in PostgreSQL
+  with the performance indexes instead of loading every row into Elixir.
+  Employees only see their own reports; maintenance/admin see all.
+  Lists are capped at 50 rows.
   """
 
-  alias Fleetms.VehicleIssues.Issue
-  alias Fleetms.VehicleMaintenance.WorkOrder
-  alias Fleetms.VehicleManagement.Vehicle
-  alias Fleetms.FleetOps.{Invoice, Workshop}
+  @closed ["Closed", "Cancelled", "Resolved"]
 
   def get(tenant, actor) do
-    opts = [tenant: tenant, actor: actor]
-    vehicles = safe(fn -> Vehicle |> Ash.read!(opts) |> Ash.load!([:project, :city], opts) end)
-    issues = safe(fn -> Issue |> Ash.read!(opts) |> Ash.load!([:vehicle], opts) end)
-
-    work_orders =
-      safe(fn -> WorkOrder |> Ash.read!(opts) |> Ash.load!([:total_cost_parts], opts) end)
-
-    invoices = safe(fn -> Invoice |> Ash.read!(opts) end)
-    workshops = safe(fn -> Workshop |> Ash.read!(opts) end)
-    today = Date.utc_today()
-    closed_statuses = [:Closed, :Cancelled, :Resolved]
-    open_issues = Enum.reject(issues, &(&1.status in closed_statuses))
+    schema = to_string(tenant)
+    own? = not Fleetms.Accounts.Roles.maintenance_team?(actor && actor.roles)
+    issue_filter = if own?, do: "WHERE reported_by_id = $1", else: ""
+    issue_params = if own?, do: [actor.id], else: []
 
     %{
-      total_vehicles: length(vehicles),
-      active_vehicles: count_status(vehicles, :Active),
-      under_maintenance: count_status(vehicles, :Maintenance),
-      open_reports: length(open_issues),
-      total_maintenance_cost: maintenance_total(work_orders, issues, invoices),
-      pending_invoices: Enum.count(invoices, &(&1.status in [:Pending, :"Under Review"])),
-      new_reports:
-        open_issues |> Enum.sort_by(& &1.created_at, {:desc, DateTime}) |> Enum.take(5),
-      high_priority: Enum.filter(open_issues, &(&1.priority == :High)),
-      waiting_parts: Enum.filter(open_issues, &(&1.status == :"Waiting for Parts")),
+      total_vehicles: scalar(schema, "SELECT count(*) FROM vehicles"),
+      active_vehicles: scalar(schema, "SELECT count(*) FROM vehicles WHERE status='Active'"),
+      under_maintenance:
+        scalar(schema, "SELECT count(*) FROM vehicles WHERE status='Maintenance'"),
+      open_reports:
+        scalar(
+          schema,
+          "SELECT count(*) FROM issues #{join_filter(issue_filter, "status <> ALL($#{length(issue_params) + 1})")}",
+          issue_params ++ [@closed]
+        ),
+      total_maintenance_cost: maintenance_total(schema, issue_filter, issue_params),
+      pending_invoices:
+        scalar(
+          schema,
+          "SELECT count(*) FROM invoices WHERE status IN ('Pending','Under Review')"
+        ),
+      new_reports: issue_list(schema, issue_filter, issue_params, "status NOT IN ('Closed','Cancelled','Resolved')"),
+      high_priority:
+        issue_list(schema, issue_filter, issue_params, "priority='High' AND status NOT IN ('Closed','Cancelled','Resolved')"),
+      waiting_parts: issue_list(schema, issue_filter, issue_params, "status='Waiting for Parts'"),
       waiting_insurance:
-        Enum.filter(open_issues, &(&1.status == :"Waiting for Insurance Approval")),
+        issue_list(schema, issue_filter, issue_params, "status='Waiting for Insurance Approval'"),
       ready_for_collection:
-        Enum.filter(issues, &(&1.status in [:"Ready for Collection", :Resolved])),
-      expiring_registration: expiring(vehicles, :registration_expiry_date, today),
-      expiring_insurance: expiring(vehicles, :insurance_expiry_date, today),
-      expiring_inspection: expiring(vehicles, :inspection_expiry_date, today),
-      monthly_cost: monthly_cost_invoices(invoices, work_orders),
-      reports_by_status: group_count(issues, &to_string(&1.status || "Open")),
-      reports_by_category: group_count(issues, &category/1),
-      vehicles_by_project: group_count(vehicles, &((&1.project && &1.project.name) || "—")),
-      vehicles_by_city: group_count(vehicles, &((&1.city && &1.city.name_ar) || "—")),
-      workshop_performance: workshop_performance(workshops, issues, invoices)
+        issue_list(schema, issue_filter, issue_params, "status IN ('Ready for Collection','Resolved')"),
+      expiring_registration: expiring(schema, "registration_expiry_date"),
+      expiring_insurance: expiring(schema, "insurance_expiry_date"),
+      expiring_inspection: expiring(schema, "inspection_expiry_date"),
+      monthly_cost: monthly_cost(schema),
+      reports_by_status:
+        pairs(schema, "SELECT coalesce(status,'Open'), count(*) FROM issues #{issue_filter} GROUP BY 1 ORDER BY 2 DESC", issue_params),
+      reports_by_category:
+        pairs(schema, "SELECT coalesce(fault_category,'Other'), count(*) FROM issues #{issue_filter} GROUP BY 1 ORDER BY 2 DESC", issue_params),
+      vehicles_by_project:
+        pairs(schema, """
+        SELECT coalesce(p.name,'—'), count(*) FROM vehicles v
+        LEFT JOIN projects p ON p.id = v.project_id GROUP BY 1 ORDER BY 2 DESC
+        """),
+      vehicles_by_city:
+        pairs(schema, """
+        SELECT coalesce(c.name_ar,'—'), count(*) FROM vehicles v
+        LEFT JOIN cities c ON c.id = v.city_id GROUP BY 1 ORDER BY 2 DESC
+        """),
+      workshop_performance: workshop_performance(schema)
+    }
+  rescue
+    _ -> empty()
+  end
+
+  defp empty do
+    %{
+      total_vehicles: 0, active_vehicles: 0, under_maintenance: 0, open_reports: 0,
+      total_maintenance_cost: Decimal.new(0), pending_invoices: 0, new_reports: [],
+      high_priority: [], waiting_parts: [], waiting_insurance: [],
+      ready_for_collection: [], expiring_registration: [], expiring_insurance: [],
+      expiring_inspection: [], monthly_cost: [], reports_by_status: [],
+      reports_by_category: [], vehicles_by_project: [], vehicles_by_city: [],
+      workshop_performance: []
     }
   end
 
-  defp safe(fun) do
-    fun.()
-  rescue
-    _ -> []
-  end
+  defp join_filter("", cond), do: "WHERE #{cond}"
+  defp join_filter(filter, cond), do: "#{filter} AND #{cond}"
 
-  defp count_status(vehicles, status), do: Enum.count(vehicles, &(&1.status == status))
+  defp query(schema, sql, params \\ []) do
+    sql = String.replace(sql, ~r/\b(vehicles|issues|invoices|projects|cities|workshops|work_orders)\b/, "\"#{schema}\".\\1")
 
-  defp total_cost(work_orders) do
-    Enum.reduce(work_orders, Decimal.new(0), fn wo, acc ->
-      Decimal.add(acc, wo.total_cost_parts || Decimal.new(0))
-    end)
-  end
-
-  defp expiring(vehicles, field, today) do
-    vehicles
-    |> Enum.filter(fn v ->
-      date = Map.get(v, field)
-      date && Date.diff(date, today) <= 30
-    end)
-    |> Enum.sort_by(&Map.get(&1, field), Date)
-    |> Enum.take(5)
-  end
-
-  defp monthly_cost(work_orders) do
-    work_orders
-    |> Enum.group_by(fn wo ->
-      date = wo.date_and_time_completed || wo.created_at
-      if date, do: Calendar.strftime(date, "%Y-%m"), else: "—"
-    end)
-    |> Enum.map(fn {month, wos} -> {month, total_cost(wos)} end)
-    |> Enum.sort()
-    |> Enum.take(-6)
-  end
-
-  defp category(issue) do
-    cond do
-      issue.fault_category ->
-        to_string(issue.fault_category)
-
-      true ->
-        (issue.labels || [])
-        |> Enum.find("Other", fn l ->
-          String.downcase(l) in ~w(engine transmission brakes electrical ac tires battery body accident other)
-        end)
+    case Ecto.Adapters.SQL.query(Fleetms.Repo, sql, params, timeout: 10_000) do
+      {:ok, %{rows: rows}} -> rows
+      _ -> []
     end
   end
 
-  # Real maintenance total: invoice totals when invoices exist (they are the
-  # financial record), otherwise work-order parts + breakdown costs.
-  defp maintenance_total(work_orders, issues, invoices) do
-    if invoices == [] do
-      breakdown_costs =
-        Enum.reduce(
-          issues,
-          Decimal.new(0),
-          &Decimal.add(&2, &1.maintenance_cost || Decimal.new(0))
-        )
+  defp scalar(schema, sql, params \\ []) do
+    case query(schema, sql, params) do
+      [[n]] -> n || 0
+      _ -> 0
+    end
+  end
 
-      Decimal.add(total_cost(work_orders), breakdown_costs)
+  defp pairs(schema, sql, params \\ []) do
+    Enum.map(query(schema, sql, params), fn [k, v] -> {to_string(k), v} end)
+  end
+
+  defp issue_list(schema, filter, params, cond) do
+    sql =
+      "SELECT id, issue_number, title, status FROM issues " <>
+        join_filter(filter, cond) <> " ORDER BY created_at DESC LIMIT 50"
+
+    Enum.map(query(schema, sql, params), fn [id, num, title, status] ->
+      %{id: id, issue_number: num, title: title, status: status}
+    end)
+  end
+
+  defp expiring(schema, field) do
+    sql = """
+    SELECT id, vehicle_number, license_plate, name, #{field} FROM vehicles
+    WHERE #{field} IS NOT NULL AND #{field} <= CURRENT_DATE + 30
+    ORDER BY #{field} LIMIT 5
+    """
+
+    Enum.map(query(schema, sql), fn [id, num, plate, name, date] ->
+      %{id: id, vehicle_number: num, license_plate: plate, name: name}
+      |> Map.put(String.to_atom(field), date)
+    end)
+  end
+
+  defp maintenance_total(schema, filter, params) do
+    invoice_total = scalar(schema, "SELECT coalesce(sum(total_amount),0) FROM invoices")
+
+    if Decimal.compare(to_decimal(invoice_total), 0) == :gt do
+      to_decimal(invoice_total)
     else
-      Enum.reduce(invoices, Decimal.new(0), &Decimal.add(&2, &1.total_amount || Decimal.new(0)))
+      breakdown =
+        scalar(schema, "SELECT coalesce(sum(maintenance_cost),0) FROM issues #{filter}", params)
+
+      to_decimal(breakdown)
     end
   end
 
-  defp monthly_cost_invoices([], work_orders), do: monthly_cost(work_orders)
+  defp monthly_cost(schema) do
+    rows =
+      query(schema, """
+      SELECT to_char(coalesce(invoice_date, created_at::date), 'YYYY-MM'), sum(total_amount)
+      FROM invoices GROUP BY 1 ORDER BY 1 DESC LIMIT 6
+      """)
 
-  defp monthly_cost_invoices(invoices, _work_orders) do
-    invoices
-    |> Enum.group_by(fn i ->
-      date = i.invoice_date || (i.created_at && DateTime.to_date(i.created_at))
-      if date, do: Calendar.strftime(date, "%Y-%m"), else: "—"
-    end)
-    |> Enum.map(fn {month, invs} ->
-      {month,
-       Enum.reduce(invs, Decimal.new(0), &Decimal.add(&2, &1.total_amount || Decimal.new(0)))}
-    end)
-    |> Enum.sort()
-    |> Enum.take(-6)
+    rows
+    |> Enum.map(fn [m, v] -> {m, to_decimal(v)} end)
+    |> Enum.reverse()
   end
 
-  defp group_count(items, fun) do
-    items
-    |> Enum.group_by(fun)
-    |> Enum.map(fn {k, v} -> {k, length(v)} end)
-    |> Enum.sort_by(&elem(&1, 1), :desc)
-  end
-
-  defp workshop_performance([], _issues, _invoices), do: []
-
-  defp workshop_performance(workshops, issues, invoices) do
-    Enum.map(workshops, fn w ->
-      mine = Enum.filter(issues, &(&1.workshop_id == w.id))
-
-      cost =
-        invoices
-        |> Enum.filter(&(&1.workshop_id == w.id))
-        |> Enum.reduce(Decimal.new(0), &Decimal.add(&2, &1.total_amount || Decimal.new(0)))
-
-      {w.name, length(mine), cost}
-    end)
+  defp workshop_performance(schema) do
+    query(schema, """
+    SELECT w.name, count(DISTINCT i.id), coalesce(sum(inv.total_amount),0)
+    FROM workshops w
+    LEFT JOIN issues i ON i.workshop_id = w.id
+    LEFT JOIN invoices inv ON inv.workshop_id = w.id
+    GROUP BY w.name ORDER BY 2 DESC LIMIT 10
+    """)
+    |> Enum.map(fn [name, count, cost] -> {name, count, to_decimal(cost)} end)
   end
 
   @doc "Bar width percentage for simple CSS charts."
