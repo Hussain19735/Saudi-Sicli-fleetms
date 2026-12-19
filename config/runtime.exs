@@ -18,6 +18,19 @@ swoosh_configs =
     ]
   end
 
+swoosh_configs =
+  if System.get_env("SMTP_HOST") not in [nil, ""] do
+    # Microsoft 365 / generic SMTP; credentials only from environment.
+    [adapter: Swoosh.Adapters.SMTP,
+     relay: System.get_env("SMTP_HOST"),
+     port: String.to_integer(System.get_env("SMTP_PORT") || "587"),
+     username: System.get_env("SMTP_USERNAME"),
+     password: System.get_env("SMTP_PASSWORD"),
+     tls: :if_available, auth: :always, ssl: System.get_env("SMTP_SSL") == "true"]
+  else
+    swoosh_configs
+  end
+
 config :fleetms, Fleetms.Mailer, swoosh_configs
 config :swoosh, :api_client, Swoosh.ApiClient.Req
 

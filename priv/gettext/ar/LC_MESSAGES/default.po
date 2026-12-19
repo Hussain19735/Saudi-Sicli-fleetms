@@ -773,3 +773,78 @@ msgstr "استُورد البلاغ كجديد؛ الحالة والتواريخ
 
 msgid "Search invoice / plate / project..."
 msgstr "بحث برقم الفاتورة / اللوحة / المشروع..."
+
+msgid "Notifications"
+msgstr "الإشعارات"
+
+msgid "Mark all as read"
+msgstr "تعليم الكل كمقروء"
+
+msgid "Mark as read"
+msgstr "تعليم كمقروء"
+
+msgid "No notifications"
+msgstr "لا توجد إشعارات"
+
+msgid "Notification Settings"
+msgstr "إعدادات الإشعارات"
+
+msgid "Enable email notifications"
+msgstr "تفعيل إشعارات البريد"
+
+msgid "Email server is configured"
+msgstr "خادم البريد مهيأ"
+
+msgid "Email server is not configured yet (SMTP environment variables)"
+msgstr "خادم البريد غير مهيأ بعد (متغيرات SMTP في البيئة)"
+
+msgid "From email"
+msgstr "بريد المرسل"
+
+msgid "Maintenance emails (comma separated)"
+msgstr "بريد فريق الصيانة (مفصول بفواصل)"
+
+msgid "Enable WhatsApp notifications"
+msgstr "تفعيل إشعارات واتساب"
+
+msgid "WhatsApp API is configured"
+msgstr "واتساب API مهيأ"
+
+msgid "WhatsApp API is not configured yet (environment variables)"
+msgstr "واتساب API غير مهيأ بعد (متغيرات البيئة)"
+
+msgid "Maintenance WhatsApp numbers (comma separated, international format)"
+msgstr "أرقام واتساب الصيانة (مفصولة بفواصل، بالصيغة الدولية)"
+
+msgid "Notification language"
+msgstr "لغة الإشعارات"
+
+msgid "Delivery log"
+msgstr "سجل الإرسال"
+
+msgid "Channel"
+msgstr "القناة"
+
+msgid "Event"
+msgstr "الحدث"
+
+msgid "Recipient"
+msgstr "المستقبل"
+
+msgid "Audit Log"
+msgstr "سجل التدقيق"
+
+msgid "User"
+msgstr "المستخدم"
+
+msgid "Action"
+msgstr "الإجراء"
+
+msgid "Record"
+msgstr "السجل"
+
+msgid "Old value"
+msgstr "القيمة القديمة"
+
+msgid "New value"
+msgstr "القيمة الجديدة"

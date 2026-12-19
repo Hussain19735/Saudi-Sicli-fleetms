@@ -206,7 +206,10 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
         end
 
       case result do
-        {:ok, _} ->
+        {:ok, saved} ->
+          unless socket.assigns.editing do
+            Fleetms.Notifications.breakdown_event(socket.assigns.tenant, socket.assigns.current_user, saved, :created)
+          end
           {:noreply,
            socket
            |> assign(editing: nil, form_params: %{}, form_errors: [])
@@ -235,7 +238,10 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
         |> Ash.update()
 
     case result do
-      {:ok, _} -> {:noreply, socket |> load() |> put_flash(:info, gettext("Status updated"))}
+      {:ok, updated} ->
+        kind = if to_string(updated.status) == "Ready for Collection", do: :ready, else: :status_changed
+        Fleetms.Notifications.breakdown_event(socket.assigns.tenant, socket.assigns.current_user, updated, kind, report && report.status)
+        {:noreply, socket |> load() |> put_flash(:info, gettext("Status updated"))}
       _ -> {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
     end
   end
@@ -475,7 +481,9 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
       end
 
     case result do
-      {:ok, _} ->
+      {:ok, saved} ->
+        old = socket.assigns.editing && %{"status" => to_string(socket.assigns.editing.status), "total" => to_string(socket.assigns.editing.total_amount)}
+        Fleetms.Notifications.invoice_event(socket.assigns.tenant, socket.assigns.current_user, saved, if(socket.assigns.editing, do: :updated, else: :created), old)
         {:noreply,
          socket
          |> assign(editing: nil, form_values: %{})
@@ -632,7 +640,9 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
       end
 
     case result do
-      {:ok, _} ->
+      {:ok, saved} ->
+        old = socket.assigns.editing && %{"status" => to_string(socket.assigns.editing.status), "total" => to_string(socket.assigns.editing.total_amount)}
+        Fleetms.Notifications.invoice_event(socket.assigns.tenant, socket.assigns.current_user, saved, if(socket.assigns.editing, do: :updated, else: :created), old)
         {:noreply,
          socket
          |> assign(editing: nil, form_values: %{})

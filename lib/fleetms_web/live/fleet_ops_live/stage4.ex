@@ -1,0 +1,272 @@
+defmodule FleetmsWeb.FleetOpsLive.Stage4Helpers do
+  @moduledoc false
+  def tenant(socket), do: socket.assigns.tenant
+  def ar?(socket), do: (socket.assigns[:locale] || "ar") != "en"
+  def title(socket, n), do: if(ar?(socket), do: n.title_ar, else: n.title_en)
+  def body(socket, n), do: if(ar?(socket), do: n.body_ar, else: n.body_en)
+end
+
+defmodule FleetmsWeb.FleetOpsLive.Notifications do
+  use FleetmsWeb, :live_view
+  import FleetmsWeb.FleetOpsLive.Stage4Helpers
+
+  def mount(_, _, socket), do: {:ok, socket |> assign(active_link: :notifications) |> load()}
+
+  defp load(socket) do
+    user = socket.assigns.current_user
+
+    assign(socket,
+      notifications: Fleetms.Notifications.list_for_user(tenant(socket), user),
+      unread: Fleetms.Notifications.unread_count(tenant(socket), user)
+    )
+  end
+
+  def handle_event("mark_read", %{"id" => id}, socket) do
+    Fleetms.Notifications.mark_read(tenant(socket), socket.assigns.current_user, id)
+    {:noreply, load(socket)}
+  end
+
+  def handle_event("mark_all_read", _, socket) do
+    Fleetms.Notifications.mark_all_read(tenant(socket), socket.assigns.current_user)
+    {:noreply, load(socket)}
+  end
+
+  def render(assigns) do
+    ~H"""
+    <div class="p-4 sm:p-6" dir={if ar?(assigns), do: "rtl", else: "ltr"}>
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-bold text-red-700">
+          <%= gettext("Notifications") %> (<%= @unread %>)
+        </h1>
+        <button phx-click="mark_all_read" class="px-4 py-2 rounded-lg bg-red-600 text-white">
+          <%= gettext("Mark all as read") %>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div
+          :for={n <- @notifications}
+          class={[
+            "p-4 rounded-xl border bg-white dark:bg-gray-800",
+            !n.read_at && "border-red-500 border-2"
+          ]}
+        >
+          <div class="flex justify-between gap-3">
+            <div>
+              <p class="font-bold"><%= title(assigns, n) %></p>
+              <p class="text-sm text-gray-600 dark:text-gray-300"><%= body(assigns, n) %></p>
+              <p class="text-xs text-gray-400"><%= n.inserted_at %></p>
+            </div>
+            <button
+              :if={!n.read_at}
+              phx-click="mark_read"
+              phx-value-id={n.id}
+              class="h-fit px-3 py-1 rounded bg-gray-100 dark:bg-gray-700 text-sm"
+            >
+              <%= gettext("Mark as read") %>
+            </button>
+          </div>
+        </div>
+        <p :if={@notifications == []} class="text-gray-500"><%= gettext("No notifications") %></p>
+      </div>
+    </div>
+    """
+  end
+end
+
+defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
+  use FleetmsWeb, :live_view
+  import FleetmsWeb.FleetOpsLive.Stage4Helpers
+
+  def mount(_, _, socket) do
+    admin? = Fleetms.Accounts.Roles.company_admin?(socket.assigns.current_user.roles)
+
+    {:ok,
+     assign(socket,
+       active_link: :notification_settings,
+       admin?: admin?,
+       settings: Fleetms.Notifications.settings(tenant(socket)),
+       deliveries: Fleetms.Notifications.deliveries(tenant(socket), socket.assigns.current_user),
+       email_configured?: Fleetms.Notifications.email_configured?(),
+       whatsapp_configured?: Fleetms.Notifications.whatsapp_configured?()
+     )}
+  end
+
+  def handle_event("save", %{"settings" => params}, socket) do
+    case Fleetms.Notifications.save_settings(tenant(socket), socket.assigns.current_user, params) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(settings: Fleetms.Notifications.settings(tenant(socket)))
+         |> put_flash(:info, gettext("Saved successfully"))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
+    end
+  end
+
+  def render(assigns) do
+    ~H"""
+    <div class="p-4 sm:p-6" dir={if ar?(assigns), do: "rtl", else: "ltr"}>
+      <h1 class="text-2xl font-bold text-red-700 mb-4"><%= gettext("Notification Settings") %></h1>
+      <p :if={!@admin?} class="text-gray-500"><%= gettext("You do not have permission") %></p>
+      <form
+        :if={@admin?}
+        phx-submit="save"
+        class="space-y-4 max-w-2xl bg-white dark:bg-gray-800 p-5 rounded-xl border"
+      >
+        <label class="flex gap-2 items-center">
+          <input
+            type="checkbox"
+            name="settings[email_enabled]"
+            value="true"
+            checked={@settings.email_enabled}
+          /> <%= gettext("Enable email notifications") %>
+        </label>
+        <p class="text-sm text-gray-500">
+          <%= if @email_configured?,
+            do: gettext("Email server is configured"),
+            else: gettext("Email server is not configured yet (SMTP environment variables)") %>
+        </p>
+        <label class="block">
+          <%= gettext("From email") %><input
+            name="settings[email_from]"
+            value={@settings.email_from}
+            class="w-full border rounded-lg p-2 dark:bg-gray-700"
+          />
+        </label>
+        <label class="block">
+          <%= gettext("Maintenance emails (comma separated)") %><textarea
+            name="settings[maintenance_emails]"
+            class="w-full border rounded-lg p-2 dark:bg-gray-700"
+          ><%= @settings.maintenance_emails %></textarea>
+        </label>
+        <label class="flex gap-2 items-center">
+          <input
+            type="checkbox"
+            name="settings[whatsapp_enabled]"
+            value="true"
+            checked={@settings.whatsapp_enabled}
+          /> <%= gettext("Enable WhatsApp notifications") %>
+        </label>
+        <p class="text-sm text-gray-500">
+          <%= if @whatsapp_configured?,
+            do: gettext("WhatsApp API is configured"),
+            else: gettext("WhatsApp API is not configured yet (environment variables)") %>
+        </p>
+        <label class="block">
+          <%= gettext("Maintenance WhatsApp numbers (comma separated, international format)") %><textarea
+            name="settings[whatsapp_maintenance_numbers]"
+            class="w-full border rounded-lg p-2 dark:bg-gray-700"
+          ><%= @settings.whatsapp_maintenance_numbers %></textarea>
+        </label>
+        <label class="block">
+          <%= gettext("Notification language") %>
+          <select name="settings[locale]" class="w-full border rounded-lg p-2 dark:bg-gray-700">
+            <option value="ar" selected={@settings.locale == "ar"}>العربية</option>
+            <option value="en" selected={@settings.locale == "en"}>English</option>
+          </select>
+        </label>
+        <button class="px-5 py-2 rounded-lg bg-red-600 text-white"><%= gettext("Save") %></button>
+      </form>
+      <h2 :if={@admin?} class="text-xl font-bold mt-8 mb-3"><%= gettext("Delivery log") %></h2>
+      <div :if={@admin?} class="overflow-x-auto bg-white dark:bg-gray-800 rounded-xl border">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b">
+              <th class="p-2 text-start"><%= gettext("Channel") %></th>
+              <th class="p-2 text-start"><%= gettext("Event") %></th>
+              <th class="p-2 text-start"><%= gettext("Recipient") %></th>
+              <th class="p-2 text-start"><%= gettext("Status") %></th>
+              <th class="p-2 text-start"><%= gettext("Date") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={d <- @deliveries} class="border-b">
+              <td class="p-2"><%= d.channel %></td>
+              <td class="p-2"><%= d.event_type %></td>
+              <td class="p-2"><%= d.recipient %></td>
+              <td class="p-2"><%= d.status %> <span class="text-gray-400"><%= d.error %></span></td>
+              <td class="p-2"><%= d.inserted_at %></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    """
+  end
+end
+
+defmodule FleetmsWeb.FleetOpsLive.AuditLog do
+  use FleetmsWeb, :live_view
+  import FleetmsWeb.FleetOpsLive.Stage4Helpers
+
+  def mount(_, _, socket),
+    do: {:ok, socket |> assign(active_link: :audit_log, filters: %{}) |> load()}
+
+  defp load(socket) do
+    case Fleetms.Notifications.list_audit(
+           tenant(socket),
+           socket.assigns.current_user,
+           socket.assigns.filters
+         ) do
+      {:ok, rows} -> assign(socket, rows: rows, forbidden?: false)
+      _ -> assign(socket, rows: [], forbidden?: true)
+    end
+  end
+
+  def handle_event("filter", params, socket),
+    do: {:noreply, socket |> assign(filters: Map.take(params, ["q", "from", "to"])) |> load()}
+
+  def render(assigns) do
+    ~H"""
+    <div class="p-4 sm:p-6" dir={if ar?(assigns), do: "rtl", else: "ltr"}>
+      <h1 class="text-2xl font-bold text-red-700 mb-4"><%= gettext("Audit Log") %></h1>
+      <p :if={@forbidden?} class="text-gray-500"><%= gettext("You do not have permission") %></p>
+      <form :if={!@forbidden?} phx-change="filter" class="flex flex-wrap gap-2 mb-4">
+        <input
+          name="q"
+          value={@filters["q"]}
+          placeholder={gettext("Search")}
+          class="border rounded-lg p-2 dark:bg-gray-700"
+        />
+        <input
+          type="date"
+          name="from"
+          value={@filters["from"]}
+          class="border rounded-lg p-2 dark:bg-gray-700"
+        />
+        <input
+          type="date"
+          name="to"
+          value={@filters["to"]}
+          class="border rounded-lg p-2 dark:bg-gray-700"
+        />
+      </form>
+      <div :if={!@forbidden?} class="overflow-x-auto bg-white dark:bg-gray-800 rounded-xl border">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b">
+              <th class="p-2 text-start"><%= gettext("Date") %></th>
+              <th class="p-2 text-start"><%= gettext("User") %></th>
+              <th class="p-2 text-start"><%= gettext("Action") %></th>
+              <th class="p-2 text-start"><%= gettext("Record") %></th>
+              <th class="p-2 text-start"><%= gettext("Old value") %></th>
+              <th class="p-2 text-start"><%= gettext("New value") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={r <- @rows} class="border-b">
+              <td class="p-2"><%= r.inserted_at %></td>
+              <td class="p-2"><%= r.user_email %></td>
+              <td class="p-2"><%= r.action %></td>
+              <td class="p-2"><%= r.entity_type %> <%= r.entity_id %></td>
+              <td class="p-2"><%= inspect(r.old_value) %></td>
+              <td class="p-2"><%= inspect(r.new_value) %></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    """
+  end
+end

@@ -65,6 +65,9 @@ defmodule FleetmsWeb.Router do
       live "/workshops", FleetOpsLive.Workshops, :index
       live "/invoices", FleetOpsLive.Invoices, :index
       live "/sicli-reports", FleetOpsLive.Reports, :index
+      live "/notifications", FleetOpsLive.Notifications, :index
+      live "/notification-settings", FleetOpsLive.NotificationSettings, :index
+      live "/audit-log", FleetOpsLive.AuditLog, :index
       get "/reports/export.csv", ReportExportController, :export
       get "/reports/export.pdf", ReportExportController, :pdf
       get "/vehicles/import-template.csv", ReportExportController, :template
