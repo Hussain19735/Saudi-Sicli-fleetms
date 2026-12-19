@@ -20,6 +20,10 @@ defmodule FleetmsWeb.PageController do
     render(conn, :about, organization: organization)
   end
 
+  def privacy(conn, _params) do
+    render(conn, :privacy, locale: conn.assigns[:locale] || "ar")
+  end
+
   def demo_signin(conn, _params) do
     user =
       Fleetms.Accounts.User

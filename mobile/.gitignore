@@ -1,0 +1,10 @@
+node_modules/
+android/
+ios/
+resources/icon.png
+resources/splash.png
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+key.properties

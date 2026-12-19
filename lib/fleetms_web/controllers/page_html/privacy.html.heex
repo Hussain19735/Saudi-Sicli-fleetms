@@ -1,0 +1,37 @@
+<section class="px-4 py-12 mx-auto max-w-3xl text-gray-800 dark:text-gray-200">
+  <%= if (@locale || "ar") == "ar" do %>
+    <h1 class="mb-6 text-3xl font-extrabold text-center">سياسة الخصوصية — سيكلي السعودية</h1>
+    <p class="mb-4">تطبيق «سيكلي السعودية» نظام داخلي لإدارة أسطول الشركة، والدخول إليه بحسابات ينشئها مدير الشركة لموظفيها فقط.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">البيانات التي نجمعها</h2>
+    <ul class="mb-4 list-disc ps-6 space-y-1">
+      <li>بيانات الحساب: الاسم والبريد الإلكتروني والدور الوظيفي داخل النظام.</li>
+      <li>بيانات التشغيل التي يدخلها المستخدمون: المركبات والسائقون والمشاريع وبلاغات الأعطال وصورها والفواتير وحالات الصيانة.</li>
+      <li>سجلات تقنية: أوقات الدخول والإجراءات داخل النظام (سجل تدقيق) وسجلات إرسال الإشعارات.</li>
+    </ul>
+    <h2 class="mt-6 mb-2 text-xl font-bold">كيف نستخدم البيانات</h2>
+    <p class="mb-4">تُستخدم البيانات فقط لتشغيل إدارة الأسطول: متابعة الأعطال والصيانة والتكاليف، وتنبيهات انتهاء المستندات، والتقارير الداخلية. لا نبيع البيانات ولا نستخدمها للإعلانات أو التتبع.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">الإشعارات</h2>
+    <p class="mb-4">عند تفعيل مدير الشركة للإشعارات، قد تُرسل تنبيهات تشغيلية عبر البريد الإلكتروني أو واتساب إلى أرقام وعناوين يحددها المدير.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">الحماية والمشاركة</h2>
+    <p class="mb-4">الوصول مقيد بالصلاحيات (موظف، فريق صيانة، مدير شركة) وبيانات كل شركة منفصلة عن غيرها. تُحفظ البيانات لدى مزودي الاستضافة وقاعدة البيانات المتعاقد معهم لتشغيل الخدمة فقط.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">حقوقك والتواصل</h2>
+    <p>لطلب تصحيح بياناتك أو حذف حسابك تواصل مع مدير النظام في شركتك. آخر تحديث: 19 ديسمبر 2026.</p>
+  <% else %>
+    <h1 class="mb-6 text-3xl font-extrabold text-center">Privacy Policy — Saudi Sicli Fleet</h1>
+    <p class="mb-4">Saudi Sicli Fleet is an internal company fleet-management system. Access is limited to accounts created by the company admin for its employees.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">Data we collect</h2>
+    <ul class="mb-4 list-disc ps-6 space-y-1">
+      <li>Account data: name, email address, and in-system role.</li>
+      <li>Operational data entered by users: vehicles, drivers, projects, breakdown reports and their photos, invoices, and maintenance statuses.</li>
+      <li>Technical records: sign-in and in-system action logs (audit log) and notification delivery logs.</li>
+    </ul>
+    <h2 class="mt-6 mb-2 text-xl font-bold">How we use data</h2>
+    <p class="mb-4">Data is used only to run fleet operations: breakdown and maintenance tracking, costs, document-expiry alerts, and internal reports. We do not sell data or use it for advertising or tracking.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">Notifications</h2>
+    <p class="mb-4">When the company admin enables notifications, operational alerts may be sent by email or WhatsApp to addresses and numbers the admin configures.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">Protection and sharing</h2>
+    <p class="mb-4">Access is role-based (Employee, Maintenance Team, Company Admin) and each company's data is separated. Data is stored with the hosting and database providers contracted to operate the service.</p>
+    <h2 class="mt-6 mb-2 text-xl font-bold">Your rights and contact</h2>
+    <p>To correct your data or delete your account, contact your company's system admin. Last updated: 19 December 2026.</p>
+  <% end %>
+</section>

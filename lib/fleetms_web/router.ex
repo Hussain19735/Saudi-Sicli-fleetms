@@ -46,6 +46,7 @@ defmodule FleetmsWeb.Router do
 
     get "/", PageController, :home
     get "/about", PageController, :about
+    get "/privacy", PageController, :privacy
     get "/locale/:locale", LocaleController, :update
     get "/demo/sign-in", PageController, :demo_signin
   end
