@@ -37,6 +37,8 @@ defmodule FleetmsWeb.Router do
   scope "/", FleetmsWeb do
     pipe_through :api
     get "/healthz", HealthController, :show
+    get "/pwa/:file", PwaController, :icon
+    get "/apple-touch-icon.png", PwaController, :apple_touch_icon
   end
 
   scope "/", FleetmsWeb do
