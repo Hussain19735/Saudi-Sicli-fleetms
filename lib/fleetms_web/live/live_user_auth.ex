@@ -110,7 +110,10 @@ defmodule FleetmsWeb.LiveUserAuth do
   end
 
   def on_mount(:user_management, _params, _session, socket) do
-    if FeatureFlags.Accounts.user_management_enabled?(socket.assigns.current_user.organization) do
+    user = socket.assigns.current_user
+
+    if Fleetms.Accounts.Roles.company_admin?(user.roles) or
+         FeatureFlags.Accounts.user_management_enabled?(user.organization) do
       {:cont, socket}
     else
       socket = LiveToast.put_toast(socket, :error, "Feature Disabled")

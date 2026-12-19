@@ -16,6 +16,7 @@ defmodule Fleetms.Release do
     # which leaves no way to create the first account. Enable it.
     {:ok, _} = Application.ensure_all_started(:fleetms)
     Fleetms.FeatureFlags.Accounts.enable_user_registration()
+    Fleetms.FeatureFlags.Accounts.enable_user_management()
     migrate_existing_tenants()
   end
 
