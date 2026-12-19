@@ -11,9 +11,9 @@
   <div :if={@cleanup_result} class="rounded-xl border border-green-300 bg-green-50 dark:bg-gray-800 dark:border-green-800 px-4 py-3 text-sm dark:text-gray-100">
     <p class="font-bold"><%= gettext("Cleanup result") %></p>
     <p>
-      <%= gettext("Duplicates deleted") %>: <%= @cleanup_result.duplicates_deleted %> ·
-      <%= gettext("Vehicle records deleted") %>: <%= @cleanup_result.vehicle_records_deleted %> ·
-      <%= gettext("Total deleted") %>: <%= @cleanup_result.total_deleted %>
+      <%= gettext("Duplicates deleted") %>: <bdi dir="ltr"><%= @cleanup_result.duplicates_deleted %></bdi> ·
+      <%= gettext("Vehicle records deleted") %>: <bdi dir="ltr"><%= @cleanup_result.vehicle_records_deleted %></bdi> ·
+      <%= gettext("Total deleted") %>: <bdi dir="ltr"><%= @cleanup_result.total_deleted %></bdi>
     </p>
     <%= for e <- @cleanup_result.errors do %><p class="text-red-700 dark:text-red-300"><%= e %></p><% end %>
   </div>
@@ -177,9 +177,17 @@
       <p class="text-sm text-gray-600 dark:text-gray-300">
         <%= gettext("Extra copies of the same plate will be deleted, keeping the most complete and earliest record. Records named Vehicle with no plate and no manufacturer will also be deleted. This cannot be undone.") %>
       </p>
-      <div :if={@cleanup_preview} class="rounded-lg bg-gray-50 dark:bg-gray-700 px-4 py-3 text-sm dark:text-gray-100">
-        <p><%= gettext("Duplicate copies to delete") %>: <strong><%= @cleanup_preview.duplicates %></strong></p>
-        <p><%= gettext("Vehicle records to delete") %>: <strong><%= @cleanup_preview.vehicle_records %></strong></p>
+      <div :if={@cleanup_preview} class="rounded-lg bg-gray-50 dark:bg-gray-700 px-4 py-3 text-sm dark:text-gray-100 space-y-1">
+        <p><%= gettext("Vehicles scanned") %>: <strong><bdi dir="ltr"><%= @cleanup_preview.total %></bdi></strong></p>
+        <p><%= gettext("Duplicate copies to delete") %>: <strong><bdi dir="ltr"><%= @cleanup_preview.duplicates %></bdi></strong></p>
+        <p><%= gettext("Vehicle records to delete") %>: <strong><bdi dir="ltr"><%= @cleanup_preview.vehicle_records %></bdi></strong></p>
+        <p><%= gettext("Total to delete") %>: <strong><bdi dir="ltr"><%= @cleanup_preview.total_to_delete %></bdi></strong> · <%= gettext("Remaining") %>: <strong><bdi dir="ltr"><%= @cleanup_preview.remaining %></bdi></strong></p>
+        <ul :if={@cleanup_preview.duplicate_samples != []} class="mt-2 max-h-28 overflow-auto text-xs space-y-0.5">
+          <li :for={s <- @cleanup_preview.duplicate_samples}><bdi><%= s.vehicle_number || s.name %></bdi> — <bdi><%= s.license_plate %></bdi> — <bdi><%= s.manufacturer %></bdi></li>
+        </ul>
+        <ul :if={@cleanup_preview.vehicle_samples != []} class="mt-1 max-h-20 overflow-auto text-xs space-y-0.5">
+          <li :for={s <- @cleanup_preview.vehicle_samples}><bdi><%= s.vehicle_number || s.name %></bdi> — <bdi><%= s.license_plate || "—" %></bdi></li>
+        </ul>
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" phx-click="cancel_cleanup" class="px-4 py-2.5 rounded-lg border dark:text-white"><%= gettext("Cancel") %></button>

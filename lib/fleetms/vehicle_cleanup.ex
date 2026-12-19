@@ -39,6 +39,12 @@ defmodule Fleetms.VehicleCleanup do
   kept_id: id | nil}`.
   """
   def plan(vehicles) when is_list(vehicles) do
+    # A read/load can in principle repeat a row (joins, policy checks).
+    # Counting the same id twice would inflate the preview beyond the
+    # register size (e.g. 613/871 shown for a 500-row register), so the
+    # plan is always built from unique vehicle ids.
+    vehicles = Enum.uniq_by(vehicles, & &1.id)
+
     vehicle_records =
       vehicles
       |> Enum.filter(&vehicle_placeholder?/1)
@@ -62,6 +68,48 @@ defmodule Fleetms.VehicleCleanup do
       end)
 
     %{duplicate_extras: duplicate_extras, vehicle_records: vehicle_records}
+  end
+
+  @doc """
+  Sane preview counts for the confirmation modal.
+
+  Counts are derived from unique vehicle ids and the two candidate sets
+  are disjoint, so `duplicates`, `vehicle_records` and `total_to_delete`
+  can never exceed `total` (all vehicles scanned, which may be more than
+  the 500 rows the register page displays). Includes small samples so
+  the admin can eyeball what will be deleted before confirming.
+  """
+  def preview(vehicles) when is_list(vehicles) do
+    vehicles = Enum.uniq_by(vehicles, & &1.id)
+    plan = plan(vehicles)
+    total = length(vehicles)
+    duplicates = length(plan.duplicate_extras)
+    vehicle_records = length(plan.vehicle_records)
+    total_to_delete = min(duplicates + vehicle_records, total)
+
+    %{
+      total: total,
+      duplicates: duplicates,
+      vehicle_records: vehicle_records,
+      total_to_delete: total_to_delete,
+      remaining: total - total_to_delete,
+      duplicate_samples: samples(plan.duplicate_extras),
+      vehicle_samples: samples(plan.vehicle_records)
+    }
+  end
+
+  defp samples(entries) do
+    entries
+    |> Enum.take(10)
+    |> Enum.map(fn %{vehicle: v} ->
+      %{
+        id: v.id,
+        name: v.name,
+        vehicle_number: v.vehicle_number,
+        license_plate: v.license_plate,
+        manufacturer: v.manufacturer
+      }
+    end)
   end
 
   @doc """
@@ -90,11 +138,15 @@ defmodule Fleetms.VehicleCleanup do
       deleted = Enum.filter(results, &match?({:ok, _}, &1))
       errors = for {:error, message} <- results, do: message
 
+      total = vehicles |> Enum.uniq_by(& &1.id) |> length()
+
       summary = %{
+        total_scanned: total,
         duplicates_deleted: Enum.count(deleted, fn {:ok, e} -> e.reason == :duplicate_plate end),
         vehicle_records_deleted:
           Enum.count(deleted, fn {:ok, e} -> e.reason == :vehicle_placeholder end),
-        total_deleted: length(deleted),
+        total_deleted: min(length(deleted), total),
+        remaining: total - min(length(deleted), total),
         errors: errors
       }
 

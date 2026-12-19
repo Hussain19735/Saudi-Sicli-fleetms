@@ -81,6 +81,28 @@ defmodule Fleetms.VehicleCleanupTest do
     assert VehicleCleanup.plan([a, b]) == %{duplicate_extras: [], vehicle_records: []}
   end
 
+  test "preview counts are sane even if the read repeats rows" do
+    kept = vehicle(%{name: "1", license_plate: "ABC 1", manufacturer: "Kia"})
+    extra = vehicle(%{name: "2", license_plate: "ABC 1", manufacturer: "Kia"})
+    placeholder = vehicle(%{})
+    unique = vehicle(%{name: "3", license_plate: "XYZ 9", manufacturer: "Kia"})
+
+    # Simulate an inflated read: every row repeated many times.
+    repeated = List.duplicate([kept, extra, placeholder, unique], 50) |> List.flatten()
+    preview = VehicleCleanup.preview(repeated)
+
+    assert preview.total == 4
+    assert preview.duplicates == 1
+    assert preview.vehicle_records == 1
+    assert preview.total_to_delete == 2
+    assert preview.remaining == 2
+    assert preview.duplicates <= preview.total
+    assert preview.vehicle_records <= preview.total
+    assert preview.total_to_delete <= preview.total
+    assert length(preview.duplicate_samples) == 1
+    assert length(preview.vehicle_samples) == 1
+  end
+
   test "cleanup is company-admin only without touching the database" do
     assert {:error, :forbidden} = VehicleCleanup.cleanup("tenant", %{roles: [:employee]})
     assert {:error, :forbidden} = VehicleCleanup.cleanup("tenant", %{roles: [:maintenance_team]})

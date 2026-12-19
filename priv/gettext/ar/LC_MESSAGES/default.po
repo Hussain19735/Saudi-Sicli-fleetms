@@ -904,6 +904,15 @@ msgstr "نسخ مكررة ستُحذف"
 msgid "Vehicle records to delete"
 msgstr "سجلات Vehicle ستُحذف"
 
+msgid "Vehicles scanned"
+msgstr "مركبات تم فحصها"
+
+msgid "Total to delete"
+msgstr "إجمالي ما سيُحذف"
+
+msgid "Remaining"
+msgstr "المتبقي"
+
 msgid "Confirm cleanup"
 msgstr "تأكيد التنظيف"
 

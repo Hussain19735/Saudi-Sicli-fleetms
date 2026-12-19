@@ -141,15 +141,12 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     %{tenant: tenant, current_user: actor} = socket.assigns
 
     if Fleetms.Accounts.Roles.company_admin?(actor && actor.roles) do
-      plan =
+      # Scan every vehicle (the register list itself is capped at 500),
+      # but preview/1 dedupes by id so counts stay <= total scanned.
+      preview =
         Vehicle
         |> Ash.read!(tenant: tenant, actor: actor)
-        |> Fleetms.VehicleCleanup.plan()
-
-      preview = %{
-        duplicates: length(plan.duplicate_extras),
-        vehicle_records: length(plan.vehicle_records)
-      }
+        |> Fleetms.VehicleCleanup.preview()
 
       {:noreply,
        assign(socket, show_cleanup_modal: true, cleanup_preview: preview, cleanup_result: nil)}
