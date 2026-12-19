@@ -234,7 +234,31 @@ defmodule FleetmsWeb.DashboardLive do
     Error Result: #{inspect(result)}
     """)
 
-    {:noreply, socket}
+    {:noreply, clear_loading(socket, handle_async_name)}
+  end
+
+  def handle_async(handle_async_name, {:exit, reason}, socket) do
+    Logger.warning(
+      "Dashboard async task #{inspect(handle_async_name)} exited: #{inspect(reason)}"
+    )
+
+    {:noreply, clear_loading(socket, handle_async_name)}
+  end
+
+  defp clear_loading(socket, name) do
+    assign_name =
+      case name do
+        :get_vehicle_dashboard_stats -> :loading_vehicle_dashboard_stats
+        :get_inspection_dashboard_stats -> :loading_inspection_dashboard_stats
+        :get_issues_dashboard_stats -> :loading_issues_dashboard_stats
+        :get_service_reminder_dashboard_stats -> :loading_service_reminder_dashboard_stats
+        :get_work_order_dashboard_stats -> :loading_work_order_dashboard_stats
+        :get_parts_dashboard_stats -> :loading_parts_dashboard_stats
+        :get_fuel_dashboard_stats -> :loading_fuel_dashboard_stats
+        _ -> nil
+      end
+
+    if assign_name, do: assign(socket, assign_name, false), else: socket
   end
 
   defp get_stats_period_from_params(params) do

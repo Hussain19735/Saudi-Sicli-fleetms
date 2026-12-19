@@ -101,7 +101,7 @@ defmodule Fleetms.Dashboard.KpiStats do
 
   defp issue_list(schema, filter, params, cond) do
     sql =
-      "SELECT id, issue_number, title, status FROM issues " <>
+      "SELECT id::text, issue_number, title, status FROM issues " <>
         join_filter(filter, cond) <> " ORDER BY created_at DESC LIMIT 50"
 
     Enum.map(query(schema, sql, params), fn [id, num, title, status] ->
@@ -111,7 +111,7 @@ defmodule Fleetms.Dashboard.KpiStats do
 
   defp expiring(schema, field) do
     sql = """
-    SELECT id, vehicle_number, license_plate, name, #{field} FROM vehicles
+    SELECT id::text, vehicle_number, license_plate, name, #{field} FROM vehicles
     WHERE #{field} IS NOT NULL AND #{field} <= CURRENT_DATE + 30
     ORDER BY #{field} LIMIT 5
     """
