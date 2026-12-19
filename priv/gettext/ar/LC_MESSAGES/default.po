@@ -92,3 +92,312 @@ msgid "Saudi Sicli fleet"
 msgstr "أسطول سيكلي السعودية"
 msgid "Version"
 msgstr "الإصدار"
+
+msgid "Total Vehicles"
+msgstr "إجمالي المركبات"
+
+msgid "Active Vehicles"
+msgstr "المركبات النشطة"
+
+msgid "Under Maintenance"
+msgstr "تحت الصيانة"
+
+msgid "Open Breakdown Reports"
+msgstr "بلاغات أعطال مفتوحة"
+
+msgid "Total Maintenance Cost"
+msgstr "إجمالي تكلفة الصيانة"
+
+msgid "Pending Invoices"
+msgstr "فواتير معلقة"
+
+msgid "New Breakdown Reports"
+msgstr "بلاغات أعطال جديدة"
+
+msgid "High Priority Vehicles"
+msgstr "مركبات ذات أولوية عالية"
+
+msgid "Waiting for Parts"
+msgstr "بانتظار قطع الغيار"
+
+msgid "Waiting for Insurance Approval"
+msgstr "بانتظار موافقة التأمين"
+
+msgid "Ready for Collection"
+msgstr "جاهزة للاستلام"
+
+msgid "Expiring Registration"
+msgstr "استمارات قاربت الانتهاء"
+
+msgid "Expiring Insurance"
+msgstr "تأمين قارب الانتهاء"
+
+msgid "Expiring Periodic Inspection"
+msgstr "فحص دوري قارب الانتهاء"
+
+msgid "Maintenance Cost by Month"
+msgstr "تكلفة الصيانة شهريًا"
+
+msgid "Reports by Status"
+msgstr "البلاغات حسب الحالة"
+
+msgid "Reports by Fault Category"
+msgstr "البلاغات حسب فئة العطل"
+
+msgid "Vehicles by Project"
+msgstr "المركبات حسب المشروع"
+
+msgid "Vehicles by City"
+msgstr "المركبات حسب المدينة"
+
+msgid "Workshop Performance"
+msgstr "أداء الورش"
+
+msgid "None"
+msgstr "لا يوجد"
+
+msgid "No data yet"
+msgstr "لا توجد بيانات بعد"
+
+msgid "Cities"
+msgstr "المدن"
+
+msgid "Projects"
+msgstr "المشاريع"
+
+msgid "Drivers"
+msgstr "السائقون"
+
+msgid "Vehicle Register"
+msgstr "سجل المركبات"
+
+msgid "Search..."
+msgstr "بحث..."
+
+msgid "Add New"
+msgstr "إضافة جديد"
+
+msgid "Edit"
+msgstr "تعديل"
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "Delete?"
+msgstr "حذف؟"
+
+msgid "No records yet"
+msgstr "لا توجد سجلات بعد"
+
+msgid "Saved successfully"
+msgstr "تم الحفظ بنجاح"
+
+msgid "Deleted"
+msgstr "تم الحذف"
+
+msgid "You do not have permission"
+msgstr "ليس لديك صلاحية"
+
+msgid "You do not have permission to delete"
+msgstr "ليس لديك صلاحية الحذف"
+
+msgid "Could not save"
+msgstr "تعذر الحفظ"
+
+msgid "City name (Arabic)"
+msgstr "اسم المدينة بالعربية"
+
+msgid "City name (English)"
+msgstr "اسم المدينة بالإنجليزية"
+
+msgid "Code"
+msgstr "الرمز"
+
+msgid "Project ID"
+msgstr "معرّف المشروع"
+
+msgid "Project Name"
+msgstr "اسم المشروع"
+
+msgid "City"
+msgstr "المدينة"
+
+msgid "Contact Person"
+msgstr "الشخص المسؤول"
+
+msgid "Mobile Number"
+msgstr "رقم الجوال"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Driver Name"
+msgstr "اسم السائق"
+
+msgid "Employee Number"
+msgstr "الرقم الوظيفي"
+
+msgid "Assigned Vehicle"
+msgstr "المركبة المعينة"
+
+msgid "Project"
+msgstr "المشروع"
+
+msgid "Select city"
+msgstr "اختر المدينة"
+
+msgid "Select project"
+msgstr "اختر المشروع"
+
+msgid "Select vehicle"
+msgstr "اختر المركبة"
+
+msgid "active"
+msgstr "نشط"
+
+msgid "on_hold"
+msgstr "متوقف مؤقتًا"
+
+msgid "completed"
+msgstr "مكتمل"
+
+msgid "cancelled"
+msgstr "ملغي"
+
+msgid "name_ar"
+msgstr "الاسم بالعربية"
+
+msgid "name_en"
+msgstr "الاسم بالإنجليزية"
+
+msgid "code"
+msgstr "الرمز"
+
+msgid "project_code"
+msgstr "معرّف المشروع"
+
+msgid "name"
+msgstr "الاسم"
+
+msgid "city"
+msgstr "المدينة"
+
+msgid "contact_person"
+msgstr "المسؤول"
+
+msgid "mobile"
+msgstr "الجوال"
+
+msgid "status"
+msgstr "الحالة"
+
+msgid "employee_number"
+msgstr "الرقم الوظيفي"
+
+msgid "project"
+msgstr "المشروع"
+
+msgid "vehicle"
+msgstr "المركبة"
+
+msgid "Search vehicle / plate..."
+msgstr "ابحث برقم المركبة / اللوحة..."
+
+msgid "All statuses"
+msgstr "كل الحالات"
+
+msgid "All projects"
+msgstr "كل المشاريع"
+
+msgid "All cities"
+msgstr "كل المدن"
+
+msgid "All drivers"
+msgstr "كل السائقين"
+
+msgid "Vehicle Number"
+msgstr "رقم المركبة"
+
+msgid "Plate Number"
+msgstr "رقم اللوحة"
+
+msgid "Manufacturer"
+msgstr "الشركة المصنعة"
+
+msgid "Model"
+msgstr "الموديل"
+
+msgid "Driver"
+msgstr "السائق"
+
+msgid "Odometer KM"
+msgstr "عداد الكيلومترات"
+
+msgid "Insurance Expiry"
+msgstr "انتهاء التأمين"
+
+msgid "Registration Expiry"
+msgstr "انتهاء الاستمارة"
+
+msgid "Inspection Expiry"
+msgstr "انتهاء الفحص الدوري"
+
+msgid "No vehicles yet"
+msgstr "لا توجد مركبات بعد"
+
+msgid "Edit Vehicle"
+msgstr "تعديل مركبة"
+
+msgid "Add Vehicle"
+msgstr "إضافة مركبة"
+
+msgid "Model Year"
+msgstr "سنة الصنع"
+
+msgid "Branch"
+msgstr "الفرع"
+
+msgid "Import Vehicles (Excel/CSV)"
+msgstr "استيراد المركبات (إكسل/CSV)"
+
+msgid "Save your Excel file as CSV, then paste its content here. First row must be headers."
+msgstr "احفظ ملف الإكسل بصيغة CSV ثم الصق محتواه هنا. الصف الأول يجب أن يكون العناوين."
+
+msgid "Import"
+msgstr "استيراد"
+
+msgid "Created"
+msgstr "تم إنشاء"
+
+msgid "Import finished"
+msgstr "انتهى الاستيراد"
+
+msgid "Empty CSV"
+msgstr "ملف CSV فارغ"
+
+msgid "Out-of-Service"
+msgstr "خارج الخدمة"
+
+msgid "Sold"
+msgstr "مباعة"
+
+msgid "Transferred"
+msgstr "منقولة"
+
+msgid "Open"
+msgstr "مفتوح"
+
+msgid "Closed"
+msgstr "مغلق"
+
+msgid "Resolved"
+msgstr "تم الإصلاح"
+
+msgid "Other"
+msgstr "أخرى"

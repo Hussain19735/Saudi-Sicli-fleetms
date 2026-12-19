@@ -2,6 +2,87 @@
   <.company_brand locale={assigns[:locale] || "ar"} />
   <h1 class="text-2xl font-bold text-gray-900 dark:text-white"><%= gettext("Fleet Management and Tracking System") %></h1>
 </div>
+
+<div class="px-4 pt-6 space-y-6">
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+    <%= for {label, value} <- [
+      {gettext("Total Vehicles"), @kpi.total_vehicles},
+      {gettext("Active Vehicles"), @kpi.active_vehicles},
+      {gettext("Under Maintenance"), @kpi.under_maintenance},
+      {gettext("Open Breakdown Reports"), @kpi.open_reports},
+      {gettext("Total Maintenance Cost"), @kpi.total_maintenance_cost},
+      {gettext("Pending Invoices"), @kpi.pending_invoices}
+    ] do %>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 border-t-4 border-red-600">
+        <div class="text-2xl font-extrabold dark:text-white"><%= value %></div>
+        <div class="text-sm text-gray-500 dark:text-gray-300 mt-1"><%= label %></div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <%= for {title, items} <- [
+      {gettext("New Breakdown Reports"), @kpi.new_reports},
+      {gettext("High Priority Vehicles"), @kpi.high_priority},
+      {gettext("Waiting for Parts"), @kpi.waiting_parts},
+      {gettext("Waiting for Insurance Approval"), @kpi.waiting_insurance},
+      {gettext("Ready for Collection"), @kpi.ready_for_collection}
+    ] do %>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4">
+        <h3 class="font-bold dark:text-white mb-2"><%= title %> <span class="text-red-600">(<%= length(items) %>)</span></h3>
+        <%= for issue <- Enum.take(items, 5) do %>
+          <a href={"/issues/#{issue.id}"} class="block text-sm py-1 dark:text-gray-200 hover:text-red-600">
+            #<%= issue.issue_number %> — <%= issue.title %>
+          </a>
+        <% end %>
+        <p :if={items == []} class="text-sm text-gray-400"><%= gettext("None") %></p>
+      </div>
+    <% end %>
+    <%= for {title, vehicles, field} <- [
+      {gettext("Expiring Registration"), @kpi.expiring_registration, :registration_expiry_date},
+      {gettext("Expiring Insurance"), @kpi.expiring_insurance, :insurance_expiry_date},
+      {gettext("Expiring Periodic Inspection"), @kpi.expiring_inspection, :inspection_expiry_date}
+    ] do %>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4">
+        <h3 class="font-bold dark:text-white mb-2"><%= title %> <span class="text-red-600">(<%= length(vehicles) %>)</span></h3>
+        <%= for v <- vehicles do %>
+          <div class="text-sm py-1 dark:text-gray-200"><%= v.vehicle_number || v.license_plate || v.name %> — <%= Map.get(v, field) %></div>
+        <% end %>
+        <p :if={vehicles == []} class="text-sm text-gray-400"><%= gettext("None") %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <%= for {title, pairs} <- [
+      {gettext("Maintenance Cost by Month"), @kpi.monthly_cost},
+      {gettext("Reports by Status"), @kpi.reports_by_status},
+      {gettext("Reports by Fault Category"), @kpi.reports_by_category},
+      {gettext("Vehicles by Project"), @kpi.vehicles_by_project},
+      {gettext("Vehicles by City"), @kpi.vehicles_by_city}
+    ] do %>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4">
+        <h3 class="font-bold dark:text-white mb-3"><%= title %></h3>
+        <% max = Fleetms.Dashboard.KpiStats.max_value(pairs) %>
+        <%= for {label, value} <- pairs do %>
+          <div class="mb-2">
+            <div class="flex justify-between text-sm dark:text-gray-200"><span><%= label %></span><span><%= value %></span></div>
+            <div class="h-2 bg-gray-100 dark:bg-gray-700 rounded"><div class="h-2 bg-red-600 rounded" style={"width: #{Fleetms.Dashboard.KpiStats.bar_pct(value, max)}%"}></div></div>
+          </div>
+        <% end %>
+        <p :if={pairs == []} class="text-sm text-gray-400"><%= gettext("No data yet") %></p>
+      </div>
+    <% end %>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4">
+      <h3 class="font-bold dark:text-white mb-3"><%= gettext("Workshop Performance") %></h3>
+      <%= for {status, count, cost} <- @kpi.workshop_performance do %>
+        <div class="flex justify-between text-sm py-1 dark:text-gray-200"><span><%= Gettext.gettext(FleetmsWeb.Gettext, status) %></span><span><%= count %> — <%= cost %></span></div>
+      <% end %>
+      <p :if={@kpi.workshop_performance == []} class="text-sm text-gray-400"><%= gettext("No data yet") %></p>
+    </div>
+  </div>
+</div>
+
 <div class="px-4 pt-6">
   <div class="grid gap-2 xl:grid-cols-3">
     <div class="w-full col-span-1 bg-white rounded-lg shadow dark:bg-gray-800 p-4 md:p-6">

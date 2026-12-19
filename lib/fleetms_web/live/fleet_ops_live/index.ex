@@ -1,0 +1,174 @@
+defmodule FleetmsWeb.FleetOpsLive.Index do
+  @moduledoc """
+  Stage 2 CRUD screens for Cities, Projects and Drivers (Saudi Sicli).
+  One LiveView, three resources, role-gated server-side by Ash policies.
+  """
+  use FleetmsWeb, :live_view
+
+  alias Fleetms.FleetOps.{City, Driver, Project}
+  alias Fleetms.VehicleManagement.Vehicle
+
+  @configs %{
+    cities: %{
+      resource: City,
+      title: "Cities",
+      fields: [
+        {:name_ar, "City name (Arabic)", :text},
+        {:name_en, "City name (English)", :text},
+        {:code, "Code", :text}
+      ],
+      columns: [:name_ar, :name_en, :code]
+    },
+    projects: %{
+      resource: Project,
+      title: "Projects",
+      fields: [
+        {:project_code, "Project ID", :text},
+        {:name, "Project Name", :text},
+        {:city_id, "City", :city},
+        {:contact_person, "Contact Person", :text},
+        {:email, "Email", :email},
+        {:mobile, "Mobile Number", :text},
+        {:status, "Status", :project_status}
+      ],
+      columns: [:project_code, :name, :city, :contact_person, :mobile, :status]
+    },
+    drivers: %{
+      resource: Driver,
+      title: "Drivers",
+      fields: [
+        {:name, "Driver Name", :text},
+        {:employee_number, "Employee Number", :text},
+        {:mobile, "Mobile Number", :text},
+        {:city_id, "City", :city},
+        {:project_id, "Project", :project},
+        {:vehicle_id, "Assigned Vehicle", :vehicle}
+      ],
+      columns: [:name, :employee_number, :mobile, :city, :project, :vehicle]
+    }
+  }
+
+  def config(kind), do: @configs[kind]
+
+  @impl true
+  def mount(_params, _session, socket) do
+    kind = socket.assigns.live_action
+    {:ok, socket |> assign(kind: kind, active_link: kind, editing: nil, search: "") |> load()}
+  end
+
+  defp load(socket) do
+    %{tenant: tenant, current_user: actor, kind: kind} = socket.assigns
+    cfg = config(kind)
+    opts = [tenant: tenant, actor: actor]
+
+    records =
+      cfg.resource
+      |> Ash.read!(opts)
+      |> Ash.load!([:city, :project, :vehicle] |> Enum.filter(&(&1 in loadable(kind))), opts)
+
+    socket
+    |> assign(
+      records: records,
+      cities: safe_read(City, opts),
+      projects: safe_read(Project, opts),
+      vehicles: safe_read(Vehicle, opts),
+      form: to_form(%{}, as: "record")
+    )
+  end
+
+  defp loadable(:projects), do: [:city]
+  defp loadable(:drivers), do: [:city, :project, :vehicle]
+  defp loadable(_), do: []
+
+  defp safe_read(resource, opts) do
+    Ash.read!(resource, opts)
+  rescue
+    _ -> []
+  end
+
+  @impl true
+  def handle_event("search", %{"q" => q}, socket), do: {:noreply, assign(socket, search: q)}
+
+  def handle_event("edit", %{"id" => id}, socket) do
+    record = Enum.find(socket.assigns.records, &(&1.id == id))
+    {:noreply, assign(socket, editing: record)}
+  end
+
+  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+
+  def handle_event("save", %{"record" => params}, socket) do
+    %{tenant: tenant, current_user: actor, kind: kind, editing: editing} = socket.assigns
+    cfg = config(kind)
+    params = clean(params, cfg)
+
+    result =
+      if editing do
+        editing
+        |> Ash.Changeset.for_update(:update, params, tenant: tenant, actor: actor)
+        |> Ash.update()
+      else
+        cfg.resource
+        |> Ash.Changeset.for_create(:create, params, tenant: tenant, actor: actor)
+        |> Ash.create()
+      end
+
+    case result do
+      {:ok, _} ->
+        {:noreply,
+         socket |> assign(editing: nil) |> load() |> put_flash(:info, gettext("Saved successfully"))}
+
+      {:error, error} ->
+        {:noreply, put_flash(socket, :error, error_message(error))}
+    end
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    %{tenant: tenant, current_user: actor} = socket.assigns
+    record = Enum.find(socket.assigns.records, &(&1.id == id))
+
+    case record && Ash.destroy(record, tenant: tenant, actor: actor) do
+      :ok -> {:noreply, socket |> load() |> put_flash(:info, gettext("Deleted"))}
+      {:ok, _} -> {:noreply, socket |> load() |> put_flash(:info, gettext("Deleted"))}
+      _ -> {:noreply, put_flash(socket, :error, gettext("You do not have permission to delete"))}
+    end
+  end
+
+  defp clean(params, cfg) do
+    allowed = Enum.map(cfg.fields, fn {f, _, _} -> Atom.to_string(f) end)
+
+    params
+    |> Map.take(allowed)
+    |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
+  end
+
+  defp error_message(error) do
+    msg = Exception.message(error)
+    if String.contains?(msg, "Forbidden"), do: gettext("You do not have permission"), else: msg
+  rescue
+    _ -> gettext("Could not save")
+  end
+
+  def filtered(records, ""), do: records
+
+  def filtered(records, q) do
+    q = String.downcase(q)
+
+    Enum.filter(records, fn r ->
+      r
+      |> Map.from_struct()
+      |> Map.values()
+      |> Enum.any?(&(is_binary(&1) and String.contains?(String.downcase(&1), q)))
+    end)
+  end
+
+  def cell(record, :city), do: record.city && record.city.name_ar
+  def cell(record, :project), do: record.project && record.project.name
+
+  def cell(record, :vehicle),
+    do: record.vehicle && (record.vehicle.vehicle_number || record.vehicle.license_plate || record.vehicle.name)
+
+  def cell(record, field), do: Map.get(record, field)
+
+  def field_value(nil, _field), do: ""
+  def field_value(record, field), do: Map.get(record, field) || ""
+end

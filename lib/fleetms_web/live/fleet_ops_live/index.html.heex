@@ -1,0 +1,88 @@
+<% cfg = FleetmsWeb.FleetOpsLive.Index.config(@kind) %>
+<div class="px-4 pt-6 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+      <span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= Gettext.gettext(FleetmsWeb.Gettext, cfg.title) %>
+    </h1>
+    <form phx-change="search" class="w-full sm:w-72">
+      <input name="q" value={@search} placeholder={gettext("Search...")} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+    </form>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 md:p-6">
+    <h2 class="font-bold mb-4 dark:text-white">
+      <%= if @editing, do: gettext("Edit"), else: gettext("Add New") %> — <%= Gettext.gettext(FleetmsWeb.Gettext, cfg.title) %>
+    </h2>
+    <.form for={@form} phx-submit="save" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <%= for {field, label, type} <- cfg.fields do %>
+        <div>
+          <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= Gettext.gettext(FleetmsWeb.Gettext, label) %></label>
+          <%= case type do %>
+            <% :city -> %>
+              <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
+                <option value=""><%= gettext("Select city") %></option>
+                <%= for c <- @cities do %>
+                  <option value={c.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field) == c.id}><%= c.name_ar %> / <%= c.name_en %></option>
+                <% end %>
+              </select>
+            <% :project -> %>
+              <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
+                <option value=""><%= gettext("Select project") %></option>
+                <%= for p <- @projects do %>
+                  <option value={p.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field) == p.id}><%= p.project_code %> — <%= p.name %></option>
+                <% end %>
+              </select>
+            <% :vehicle -> %>
+              <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
+                <option value=""><%= gettext("Select vehicle") %></option>
+                <%= for v <- @vehicles do %>
+                  <option value={v.id} selected={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field) == v.id}><%= v.vehicle_number || v.license_plate || v.name %></option>
+                <% end %>
+              </select>
+            <% :project_status -> %>
+              <select name={"record[#{field}]"} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
+                <%= for s <- [:active, :on_hold, :completed, :cancelled] do %>
+                  <option value={s} selected={to_string(FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field)) == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
+                <% end %>
+              </select>
+            <% _ -> %>
+              <input type={type} name={"record[#{field}]"} value={FleetmsWeb.FleetOpsLive.Index.field_value(@editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+          <% end %>
+        </div>
+      <% end %>
+      <div class="flex items-end gap-2">
+        <button class="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Save") %></button>
+        <button :if={@editing} type="button" phx-click="cancel" class="px-4 py-2.5 rounded-lg border dark:text-white"><%= gettext("Cancel") %></button>
+      </div>
+    </.form>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
+    <table class="w-full text-sm text-start">
+      <thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200">
+        <tr>
+          <%= for col <- cfg.columns do %>
+            <th class="px-4 py-3 font-semibold"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(col)) %></th>
+          <% end %>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= for r <- FleetmsWeb.FleetOpsLive.Index.filtered(@records, @search) do %>
+          <tr class="border-t dark:border-gray-700 dark:text-gray-100">
+            <%= for col <- cfg.columns do %>
+              <td class="px-4 py-3"><%= FleetmsWeb.FleetOpsLive.Index.cell(r, col) %></td>
+            <% end %>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <button phx-click="edit" phx-value-id={r.id} class="text-red-600 font-medium me-3"><%= gettext("Edit") %></button>
+              <button phx-click="delete" phx-value-id={r.id} data-confirm={gettext("Delete?")} class="text-gray-500"><%= gettext("Delete") %></button>
+            </td>
+          </tr>
+        <% end %>
+        <tr :if={@records == []}>
+          <td colspan={length(cfg.columns) + 1} class="px-4 py-8 text-center text-gray-500"><%= gettext("No records yet") %></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

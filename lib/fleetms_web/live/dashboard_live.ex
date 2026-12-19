@@ -13,8 +13,11 @@ defmodule FleetmsWeb.DashboardLive do
   alias Fleetms.FeatureFlags
 
   def mount(_params, _session, socket) do
+    kpi = Fleetms.Dashboard.KpiStats.get(socket.assigns.tenant, socket.assigns.current_user)
+
     socket =
       assign(socket, :active_link, :dashboard)
+      |> assign(:kpi, kpi)
       |> assign(:loading_vehicle_dashboard_stats, true)
       |> assign(:loading_inspection_dashboard_stats, true)
       |> assign(:loading_issues_dashboard_stats, true)

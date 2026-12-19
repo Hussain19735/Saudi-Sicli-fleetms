@@ -1,0 +1,253 @@
+defmodule FleetmsWeb.FleetOpsLive.Vehicles do
+  @moduledoc """
+  Saudi Sicli vehicle register (stage 2): Hussain's fields, search/filters,
+  and safe CSV import (paste or Excel-exported CSV).
+  """
+  use FleetmsWeb, :live_view
+
+  alias Fleetms.FleetOps.{City, Driver, Project}
+  alias Fleetms.VehicleManagement.Vehicle
+
+  @statuses [:Active, :Maintenance, :"Out-of-Service", :Sold, :Transferred]
+
+  def statuses, do: @statuses
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(active_link: :fleet_vehicles, editing: nil, filters: %{}, import_result: nil)
+     |> load()}
+  end
+
+  defp load(socket) do
+    %{tenant: tenant, current_user: actor} = socket.assigns
+    opts = [tenant: tenant, actor: actor]
+
+    vehicles =
+      Vehicle
+      |> Ash.read!(opts)
+      |> Ash.load!([:project, :city, :driver], opts)
+
+    assign(socket,
+      vehicles: vehicles,
+      cities: safe(City, opts),
+      projects: safe(Project, opts),
+      drivers: safe(Driver, opts),
+      form: to_form(%{}, as: "vehicle"),
+      import_form: to_form(%{}, as: "import")
+    )
+  end
+
+  defp safe(resource, opts) do
+    Ash.read!(resource, opts)
+  rescue
+    _ -> []
+  end
+
+  @impl true
+  def handle_event("filter", params, socket), do: {:noreply, assign(socket, filters: params)}
+  def handle_event("edit", %{"id" => id}, socket) do
+    {:noreply, assign(socket, editing: Enum.find(socket.assigns.vehicles, &(&1.id == id)))}
+  end
+  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+
+  def handle_event("save", %{"vehicle" => params}, socket) do
+    %{tenant: tenant, current_user: actor, editing: editing} = socket.assigns
+    params = clean(params)
+
+    result =
+      if editing do
+        editing
+        |> Ash.Changeset.for_update(:update, params, tenant: tenant, actor: actor)
+        |> Ash.update()
+      else
+        Vehicle
+        |> Ash.Changeset.for_create(:create, params, tenant: tenant, actor: actor)
+        |> Ash.create()
+      end
+
+    case result do
+      {:ok, _} ->
+        {:noreply, socket |> assign(editing: nil) |> load() |> put_flash(:info, gettext("Saved successfully"))}
+
+      {:error, error} ->
+        {:noreply, put_flash(socket, :error, msg(error))}
+    end
+  end
+
+  def handle_event("import_csv", %{"import" => %{"csv" => csv}}, socket) do
+    %{tenant: tenant, current_user: actor} = socket.assigns
+    result = import_csv(csv || "", socket, tenant, actor)
+
+    {:noreply,
+     socket
+     |> assign(import_result: result)
+     |> load()
+     |> put_flash(:info, gettext("Import finished"))}
+  end
+
+  defp clean(params) do
+    allowed =
+      ~w(name vehicle_number license_plate manufacturer model_code year mileage branch status
+         insurance_expiry_date registration_expiry_date inspection_expiry_date project_id city_id driver_id type)
+
+    params
+    |> Map.take(allowed)
+    |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
+    |> Map.put_new("type", "Pickup Truck")
+    |> then(fn p -> if p["name"] in [nil, ""], do: Map.put(p, "name", p["vehicle_number"] || p["license_plate"] || "Vehicle"), else: p end)
+  end
+
+  defp msg(error) do
+    m = Exception.message(error)
+    if String.contains?(m, "Forbidden"), do: gettext("You do not have permission"), else: m
+  rescue
+    _ -> gettext("Could not save")
+  end
+
+  # CSV import: header row in English or Arabic. Recognized columns:
+  # vehicle_number, plate/license_plate, manufacturer, model, year, odometer/mileage,
+  # branch, city, project, driver, insurance_expiry, registration_expiry, inspection_expiry, status
+  defp import_csv(csv, socket, tenant, actor) do
+    lines = csv |> String.split(~r/\r?\n/, trim: true)
+
+    case lines do
+      [] ->
+        %{created: 0, errors: [gettext("Empty CSV")]}
+
+      [header | rows] ->
+        headers = header |> split_row() |> Enum.map(&normalize_header/1)
+
+        Enum.reduce(rows, %{created: 0, errors: []}, fn row, acc ->
+          values = split_row(row)
+          data = headers |> Enum.zip(values) |> Map.new()
+          params = csv_params(data, socket)
+
+          case Vehicle
+               |> Ash.Changeset.for_create(:create, params, tenant: tenant, actor: actor)
+               |> Ash.create() do
+            {:ok, _} -> %{acc | created: acc.created + 1}
+            {:error, e} -> %{acc | errors: acc.errors ++ [msg(e)]}
+          end
+        end)
+    end
+  end
+
+  defp split_row(row), do: row |> String.split(",") |> Enum.map(&(&1 |> String.trim() |> String.trim("\"")))
+
+  defp normalize_header(h) do
+    h = h |> String.trim() |> String.downcase()
+
+    cond do
+      h in ["vehicle_number", "vehicle number", "رقم المركبة"] -> :vehicle_number
+      h in ["plate", "license_plate", "plate number", "رقم اللوحة", "اللوحة"] -> :license_plate
+      h in ["manufacturer", "make", "المصنع", "الشركة المصنعة"] -> :manufacturer
+      h in ["model", "الموديل"] -> :model_code
+      h in ["year", "model year", "سنة الصنع", "الموديل سنة"] -> :year
+      h in ["odometer", "mileage", "km", "العداد", "عداد الكيلومترات"] -> :mileage
+      h in ["branch", "الفرع"] -> :branch
+      h in ["city", "المدينة"] -> :city
+      h in ["project", "project_id", "المشروع"] -> :project
+      h in ["driver", "السائق"] -> :driver
+      h in ["insurance_expiry", "insurance expiry", "انتهاء التأمين"] -> :insurance_expiry_date
+      h in ["registration_expiry", "istimara", "انتهاء الاستمارة"] -> :registration_expiry_date
+      h in ["inspection_expiry", "fahas", "انتهاء الفحص"] -> :inspection_expiry_date
+      h in ["status", "الحالة"] -> :status
+      h in ["name", "الاسم"] -> :name
+      true -> :ignore
+    end
+  end
+
+  defp csv_params(data, socket) do
+    city = find_by(socket.assigns.cities, data[:city], [:name_ar, :name_en])
+    project = find_by(socket.assigns.projects, data[:project], [:project_code, :name])
+    driver = find_by(socket.assigns.drivers, data[:driver], [:name, :employee_number])
+
+    %{
+      "name" => data[:name] || data[:vehicle_number] || data[:license_plate] || "Vehicle",
+      "vehicle_number" => data[:vehicle_number],
+      "license_plate" => data[:license_plate],
+      "manufacturer" => data[:manufacturer],
+      "model_code" => data[:model_code],
+      "year" => parse_int(data[:year]),
+      "mileage" => parse_decimal(data[:mileage]),
+      "branch" => data[:branch],
+      "status" => parse_status(data[:status]),
+      "insurance_expiry_date" => empty_nil(data[:insurance_expiry_date]),
+      "registration_expiry_date" => empty_nil(data[:registration_expiry_date]),
+      "inspection_expiry_date" => empty_nil(data[:inspection_expiry_date]),
+      "city_id" => city && city.id,
+      "project_id" => project && project.id,
+      "driver_id" => driver && driver.id,
+      "type" => "Pickup Truck"
+    }
+    |> Map.reject(fn {_k, v} -> is_nil(v) end)
+  end
+
+  defp find_by(_list, nil, _fields), do: nil
+  defp find_by(_list, "", _fields), do: nil
+
+  defp find_by(list, value, fields) do
+    Enum.find(list, fn item ->
+      Enum.any?(fields, &(to_string(Map.get(item, &1)) == value))
+    end)
+  end
+
+  defp empty_nil(v) when v in [nil, ""], do: nil
+  defp empty_nil(v), do: v
+  defp parse_int(nil), do: nil
+  defp parse_int(v), do: case(Integer.parse(v), do: ({n, _} -> n; _ -> nil))
+  defp parse_decimal(nil), do: nil
+  defp parse_decimal(v), do: case(Decimal.parse(v), do: ({d, _} -> d; _ -> nil))
+
+  defp parse_status(nil), do: "Active"
+  defp parse_status(v) do
+    cond do
+      v in ["Active", "نشطة", "نشط"] -> "Active"
+      v in ["Maintenance", "Under Maintenance", "تحت الصيانة"] -> "Maintenance"
+      v in ["Out-of-Service", "Out of Service", "خارج الخدمة"] -> "Out-of-Service"
+      v in ["Sold", "مباعة"] -> "Sold"
+      v in ["Transferred", "محولة", "منقولة"] -> "Transferred"
+      true -> "Active"
+    end
+  end
+
+  def filtered(vehicles, filters) do
+    q = String.downcase(filters["q"] || "")
+
+    Enum.filter(vehicles, fn v ->
+      matches_q =
+        q == "" or
+          Enum.any?(
+            [v.vehicle_number, v.license_plate, v.name, v.manufacturer, v.model_code, v.branch],
+            &(is_binary(&1) and String.contains?(String.downcase(&1), q))
+          )
+
+      matches_q and
+        match_filter(filters["status"], v.status) and
+        match_filter(filters["project_id"], v.project_id) and
+        match_filter(filters["city_id"], v.city_id) and
+        match_filter(filters["driver_id"], v.driver_id)
+    end)
+  end
+
+  defp match_filter(nil, _), do: true
+  defp match_filter("", _), do: true
+  defp match_filter(want, got), do: to_string(want) == to_string(got)
+
+  def val(nil, _), do: ""
+  def val(record, field), do: Map.get(record, field) || ""
+
+  def expiry_badge(nil), do: {"—", "bg-gray-100 text-gray-600"}
+
+  def expiry_badge(date) do
+    days = Date.diff(date, Date.utc_today())
+
+    cond do
+      days < 0 -> {to_string(date), "bg-red-100 text-red-700"}
+      days <= 30 -> {to_string(date), "bg-amber-100 text-amber-700"}
+      true -> {to_string(date), "bg-green-100 text-green-700"}
+    end
+  end
+end

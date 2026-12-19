@@ -22,7 +22,9 @@ defmodule Fleetms.Enums do
     [
       :Active,
       :Maintenance,
-      :"Out-of-Service"
+      :"Out-of-Service",
+      :Sold,
+      :Transferred
     ]
   end
 

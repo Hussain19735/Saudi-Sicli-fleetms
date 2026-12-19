@@ -61,24 +61,6 @@ defmodule Fleetms.VehicleManagement.Vehicle do
       constraints min_length: 0, max_length: 30
     end
 
-    attribute :registration_expiry_date, :date do
-      public? true
-      allow_nil? true
-      description "The expiration date of the vehicle registration."
-    end
-
-    attribute :insurance_expiry_date, :date do
-      public? true
-      allow_nil? true
-      description "The expiration date of the vehicle insurance."
-    end
-
-    attribute :periodic_inspection_expiry_date, :date do
-      public? true
-      allow_nil? true
-      description "The expiration date of the periodic vehicle inspection."
-    end
-
     attribute :vin, :string do
       public? true
       constraints min_length: 0, max_length: 30
@@ -141,6 +123,40 @@ defmodule Fleetms.VehicleManagement.Vehicle do
       public? true
     end
 
+    # Saudi Sicli fields (stage 2)
+    attribute :vehicle_number, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 50
+    end
+
+    attribute :branch, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 100
+    end
+
+    attribute :manufacturer, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 100
+    end
+
+    attribute :insurance_expiry_date, :date do
+      public? true
+      allow_nil? true
+    end
+
+    attribute :registration_expiry_date, :date do
+      public? true
+      allow_nil? true
+    end
+
+    attribute :inspection_expiry_date, :date do
+      public? true
+      allow_nil? true
+    end
+
     create_timestamp :created_at
     update_timestamp :updated_at
   end
@@ -200,6 +216,21 @@ defmodule Fleetms.VehicleManagement.Vehicle do
 
     has_many :service_reminders, Fleetms.VehicleMaintenance.ServiceReminder do
       domain Fleetms.VehicleMaintenance
+    end
+
+    belongs_to :project, Fleetms.FleetOps.Project do
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :city, Fleetms.FleetOps.City do
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :driver, Fleetms.FleetOps.Driver do
+      allow_nil? true
+      public? true
     end
 
     has_many :photos, Fleetms.VehicleManagement.VehiclePhoto
@@ -410,6 +441,15 @@ defmodule Fleetms.VehicleManagement.Vehicle do
             {:statuses, statuses}, accumulated_query ->
               Ash.Query.filter(accumulated_query, expr(status in ^statuses))
 
+            {:project_id, project_id}, accumulated_query ->
+              Ash.Query.filter(accumulated_query, expr(project_id == ^project_id))
+
+            {:city_id, city_id}, accumulated_query ->
+              Ash.Query.filter(accumulated_query, expr(city_id == ^city_id))
+
+            {:driver_id, driver_id}, accumulated_query ->
+              Ash.Query.filter(accumulated_query, expr(driver_id == ^driver_id))
+
             {:categories, categories}, accumulated_query ->
               Ash.Query.filter(accumulated_query, expr(category in ^categories))
 
@@ -428,6 +468,7 @@ defmodule Fleetms.VehicleManagement.Vehicle do
                 trigram_similarity(vehicle_model.vehicle_make.name, ^search_query) > 0.1 or
                 trigram_similarity(vehicle_model.name, ^search_query) > 0.1 or
                 trigram_similarity(license_plate, ^search_query) > 0.1 or
+                trigram_similarity(vehicle_number, ^search_query) > 0.1 or
                 trigram_similarity(vin, ^search_query) > 0.3 or
                 trigram_similarity(type, ^search_query) > 0.1
             )
@@ -435,7 +476,7 @@ defmodule Fleetms.VehicleManagement.Vehicle do
         end
       end
 
-      prepare build(load: [:vehicle_make, :model])
+      prepare build(load: [:vehicle_make, :model, :project, :city, :driver])
     end
 
     read :get_all do

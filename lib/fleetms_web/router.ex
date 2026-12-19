@@ -52,6 +52,10 @@ defmodule FleetmsWeb.Router do
         {FleetmsWeb.LiveUserAuth, :require_authenticated_user}
       ] do
       live "/dashboard", DashboardLive, :index
+      live "/fleet-vehicles", FleetOpsLive.Vehicles, :index
+      live "/drivers", FleetOpsLive.Index, :drivers
+      live "/projects", FleetOpsLive.Index, :projects
+      live "/cities", FleetOpsLive.Index, :cities
       live "/vehicles", VehicleLive.List, :index
       live "/vehicles/filter_form", VehicleLive.List, :filter_form
       live "/vehicles/add", VehicleLive.List, :add

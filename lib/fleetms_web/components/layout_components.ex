@@ -641,6 +641,19 @@ defmodule FleetmsWeb.LayoutComponents do
                   <span class="ml-3" sidebar-toggle-item><%= gettext("Dashboard") %></span>
                 </.link>
               </li>
+              <%= for {path, label, icon} <- [
+                {"/fleet-vehicles", gettext("Vehicle Register"), "fa-car"},
+                {"/drivers", gettext("Drivers"), "fa-id-card"},
+                {"/projects", gettext("Projects"), "fa-diagram-project"},
+                {"/cities", gettext("Cities"), "fa-city"}
+              ] do %>
+                <li>
+                  <.link navigate={path} class="flex items-center px-2 text-base font-normal rounded-lg text-gray-900 dark:text-gray-200 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-700">
+                    <i class={"fa-solid #{icon} w-6 h-8 text-xl text-gray-500 dark:text-gray-400"}></i>
+                    <span class="ml-3" sidebar-toggle-item><%= label %></span>
+                  </.link>
+                </li>
+              <% end %>
               <li>
                 <button
                   type="button"
