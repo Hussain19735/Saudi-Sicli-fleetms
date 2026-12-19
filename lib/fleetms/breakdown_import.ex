@@ -13,7 +13,7 @@ defmodule Fleetms.BreakdownImport do
   @template_headers ~w(vehicle_number plate_number title description fault_category priority
                        status date_reported mileage project_number project_name city driver
                        workshop is_drivable reported_by_contact authority
-                       replacement_vehicle_required workshop_entry_date
+                       tow_truck_required workshop_entry_date
                        expected_completion_date actual_completion_date maintenance_cost)
 
   def template_csv do
@@ -136,12 +136,17 @@ defmodule Fleetms.BreakdownImport do
         :authority
 
       h in [
-        "replacement_vehicle_required",
-        "replacement vehicle",
-        "مركبة بديلة",
-        "يحتاج مركبة بديلة"
+        "tow_truck_required",
+        "tow truck",
+        "tow truck required",
+        "needs tow truck",
+        "سطحة",
+        "يحتاج سطحة",
+        "هل تحتاج السيارة إلى سطحة",
+        "هل تحتاج السيارة إلى سطحة لنقلها",
+        "نقل بسطحة"
       ] ->
-        :replacement_vehicle_required
+        :tow_truck_required
 
       h in ["workshop_entry_date", "workshop entry", "تاريخ دخول الورشة", "دخول الورشة"] ->
         :workshop_entry_date
@@ -238,7 +243,7 @@ defmodule Fleetms.BreakdownImport do
         "is_drivable" => parse_bool(row[:is_drivable], true),
         "reported_by_contact" => blank_nil(row[:reported_by_contact]),
         "authority" => blank_nil(row[:authority]),
-        "replacement_vehicle_required" => parse_bool(row[:replacement_vehicle_required], false),
+        "tow_truck_required" => parse_bool(row[:tow_truck_required], false),
         "vehicle_id" => vehicle.id,
         "project_id" => project && project.id,
         "city_id" => (city && city.id) || vehicle.city_id,

@@ -14,13 +14,15 @@
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
       <h2 class="font-bold p-5 pb-0 dark:text-white"><%= gettext("Breakdown Reports") %> (<%= length(@reports) %>) · <%= gettext("Accidents") %>: <%= length(@accidents) %></h2>
       <table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200"><tr>
-        <%= for h <- ["Report ID","Date","Project Name","Project Number","Fault Category","Workshop","Odometer KM","Cost","Status"] do %><th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %>
+        <%= for h <- ["Report ID","Date","Project Name","Project Number","Fault Category","Drivable","Tow Truck Required?","Workshop","Odometer KM","Cost","Status"] do %><th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %>
       </tr></thead><tbody>
         <%= for r <- @reports do %><tr class="border-t dark:border-gray-700 dark:text-gray-100">
           <td class="px-3 py-3">#<%= r.issue_number %></td><td class="px-3 py-3"><%= r.date_reported && Calendar.strftime(r.date_reported, "%Y-%m-%d") %></td>
           <td class="px-3 py-3"><%= FleetmsWeb.FleetOpsLive.Breakdowns.project_name_of(r) %></td>
           <td class="px-3 py-3"><%= FleetmsWeb.FleetOpsLive.Breakdowns.project_number_of(r) %></td>
           <td class="px-3 py-3"><%= r.fault_category && Gettext.gettext(FleetmsWeb.Gettext, to_string(r.fault_category)) %></td>
+          <td class="px-3 py-3"><%= if r.is_drivable, do: gettext("Yes"), else: gettext("No") %></td>
+          <td class="px-3 py-3"><%= if r.tow_truck_required, do: gettext("Yes"), else: gettext("No") %></td>
           <td class="px-3 py-3"><%= r.workshop && r.workshop.name %></td><td class="px-3 py-3"><%= r.mileage %></td>
           <td class="px-3 py-3"><%= r.maintenance_cost %></td>
           <td class="px-3 py-3"><span class="px-2 py-1 rounded-full text-xs bg-red-50 text-red-700"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(r.status)) %></span></td>
@@ -30,10 +32,12 @@
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
       <h2 class="font-bold p-5 pb-0 dark:text-white"><%= gettext("Invoices") %> (<%= length(@invoices) %>)</h2>
       <table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200"><tr>
-        <%= for h <- ["Invoice Number","Workshop","Invoice Date","Total","Status"] do %><th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %>
+        <%= for h <- ["Invoice Number","Project Name","Project Number","Workshop","Invoice Date","Total","Status"] do %><th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %>
       </tr></thead><tbody>
         <%= for i <- @invoices do %><tr class="border-t dark:border-gray-700 dark:text-gray-100">
-          <td class="px-3 py-3"><%= i.invoice_number %></td><td class="px-3 py-3"><%= i.workshop && i.workshop.name %></td>
+          <td class="px-3 py-3"><%= i.invoice_number %></td>
+          <td class="px-3 py-3"><%= i.project_name %></td><td class="px-3 py-3"><%= i.project_number %></td>
+          <td class="px-3 py-3"><%= i.workshop && i.workshop.name %></td>
           <td class="px-3 py-3"><%= i.invoice_date %></td><td class="px-3 py-3 font-bold"><%= i.total_amount %> SAR</td>
           <td class="px-3 py-3"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(i.status)) %></td>
         </tr><% end %>

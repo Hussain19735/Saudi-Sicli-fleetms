@@ -32,8 +32,21 @@ defmodule Fleetms.Reports do
   def data(_, _, _, _), do: {[], []}
 
   defp spec("vehicles", _actor, _filters) do
-    {["Vehicle Number", "Plate", "Manufacturer", "Model", "Year", "Status", "Project", "City",
-      "Driver", "Odometer", "Insurance Expiry", "Registration Expiry", "Inspection Expiry"],
+    {[
+       "Vehicle Number",
+       "Plate",
+       "Manufacturer",
+       "Model",
+       "Year",
+       "Status",
+       "Project",
+       "City",
+       "Driver",
+       "Odometer",
+       "Insurance Expiry",
+       "Registration Expiry",
+       "Inspection Expiry"
+     ],
      """
      SELECT v.vehicle_number, v.license_plate, v.manufacturer, v.model_code, v.year, v.status,
             p.name, c.name_ar, d.name, v.mileage, v.insurance_expiry_date,
@@ -51,11 +64,28 @@ defmodule Fleetms.Reports do
     filter = if own?, do: "WHERE i.reported_by_id = $1", else: ""
     params = if own?, do: [actor.id], else: []
 
-    {["Report ID", "Date", "Vehicle", "Plate", "Project", "City", "Fault Category", "Priority",
-      "Status", "Workshop", "Maintenance Cost"],
+    {[
+       "Report ID",
+       "Date",
+       "Vehicle",
+       "Plate",
+       "Project Name",
+       "Project Number",
+       "City",
+       "Fault Category",
+       "Priority",
+       "Drivable",
+       "Tow Truck Required?",
+       "Status",
+       "Workshop",
+       "Maintenance Cost"
+     ],
      """
      SELECT i.issue_number, i.created_at::date, v.vehicle_number, i.plate_number,
-            coalesce(i.project_name, p.name), c.name_ar, i.fault_category, i.priority,
+            coalesce(i.project_name, p.name), coalesce(i.project_number, p.project_code),
+            c.name_ar, i.fault_category, i.priority,
+            CASE WHEN i.is_drivable THEN 'Yes' ELSE 'No' END,
+            CASE WHEN i.tow_truck_required THEN 'Yes' ELSE 'No' END,
             i.status, w.name, i.maintenance_cost
      FROM issues i
      LEFT JOIN vehicles v ON v.id = i.vehicle_id
@@ -68,21 +98,45 @@ defmodule Fleetms.Reports do
   end
 
   defp spec("invoices", _actor, _filters) do
-    {["Invoice Number", "Date", "Vehicle", "Plate", "Workshop", "Amount", "VAT", "Total",
-      "Status", "Payment Date"],
+    {[
+       "Invoice Number",
+       "Date",
+       "Vehicle",
+       "Plate",
+       "Project Name",
+       "Project Number",
+       "Workshop",
+       "Amount",
+       "VAT",
+       "Total",
+       "Status",
+       "Payment Date"
+     ],
      """
      SELECT inv.invoice_number, inv.invoice_date, v.vehicle_number, inv.plate_number,
+            coalesce(inv.project_name, i.project_name, p.name),
+            coalesce(inv.project_number, i.project_number, p.project_code),
             w.name, inv.amount, inv.vat, inv.total_amount, inv.status, inv.payment_date
      FROM invoices inv
      LEFT JOIN vehicles v ON v.id = inv.vehicle_id
+     LEFT JOIN issues i ON i.id = inv.breakdown_id
+     LEFT JOIN projects p ON p.id = coalesce(i.project_id, v.project_id)
      LEFT JOIN workshops w ON w.id = inv.workshop_id
      ORDER BY inv.invoice_date DESC NULLS LAST
      """, []}
   end
 
   defp spec("workshops", _actor, _filters) do
-    {["Workshop", "City", "Contact", "Phone", "Email", "Open Repairs", "Completed Repairs",
-      "Total Cost"],
+    {[
+       "Workshop",
+       "City",
+       "Contact",
+       "Phone",
+       "Email",
+       "Open Repairs",
+       "Completed Repairs",
+       "Total Cost"
+     ],
      """
      SELECT w.name, c.name_ar, w.contact_person, w.phone, w.email,
             count(i.id) FILTER (WHERE i.status NOT IN ('Closed','Cancelled','Resolved')),
@@ -124,8 +178,19 @@ defmodule Fleetms.Reports do
     from = filters["from"] || ""
     to = filters["to"] || ""
 
-    {["Project Number", "Project Name", "Vehicles", "Breakdown Reports", "Total Maintenance Cost",
-      "Average Cost per Vehicle", "Vehicle", "Plate", "Workshop", "Fault Category", "Vehicle Cost"],
+    {[
+       "Project Number",
+       "Project Name",
+       "Vehicles",
+       "Breakdown Reports",
+       "Total Maintenance Cost",
+       "Average Cost per Vehicle",
+       "Vehicle",
+       "Plate",
+       "Workshop",
+       "Fault Category",
+       "Vehicle Cost"
+     ],
      """
      SELECT coalesce(p.project_code, i.project_number, '—'),
             coalesce(p.name, i.project_name, '—'),
@@ -178,6 +243,9 @@ defmodule Fleetms.Reports do
 
   defp csv_cell(value) do
     s = to_string(value)
-    if String.contains?(s, [",", "\"", "\n"]), do: "\"" <> String.replace(s, "\"", "\"\"") <> "\"", else: s
+
+    if String.contains?(s, [",", "\"", "\n"]),
+      do: "\"" <> String.replace(s, "\"", "\"\"") <> "\"",
+      else: s
   end
 end

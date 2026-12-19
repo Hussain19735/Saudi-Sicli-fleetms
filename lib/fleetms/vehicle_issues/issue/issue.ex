@@ -178,6 +178,13 @@ defmodule Fleetms.VehicleIssues.Issue do
       default false
     end
 
+    # Does the vehicle need a tow truck (سطحة) to transport it?
+    attribute :tow_truck_required, :boolean do
+      allow_nil? true
+      public? true
+      default false
+    end
+
     attribute :photo_urls, {:array, :string} do
       allow_nil? true
       public? true
@@ -311,7 +318,7 @@ defmodule Fleetms.VehicleIssues.Issue do
         :is_drivable,
         :reported_by_contact,
         :authority,
-        :replacement_vehicle_required,
+        :tow_truck_required,
         :photo_urls,
         :vehicle_id,
         :project_id,
@@ -349,7 +356,7 @@ defmodule Fleetms.VehicleIssues.Issue do
         :expected_completion_date,
         :actual_completion_date,
         :maintenance_cost,
-        :replacement_vehicle_required,
+        :tow_truck_required,
         :photo_urls,
         :vehicle_id,
         :project_id,

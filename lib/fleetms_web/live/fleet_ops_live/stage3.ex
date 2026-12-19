@@ -36,7 +36,7 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
   alias Fleetms.VehicleManagement.Vehicle
 
   @fields ~w(title description mileage priority fault_category plate_number is_drivable
-             reported_by_contact authority replacement_vehicle_required vehicle_id
+             reported_by_contact authority tow_truck_required vehicle_id
              project_id project_name project_number city_id driver_id workshop_id)
 
   def statuses, do: Fleetms.Enums.breakdown_statuses()
@@ -541,8 +541,8 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
   alias Fleetms.VehicleIssues.Issue
   alias Fleetms.VehicleManagement.Vehicle
 
-  @fields ~w(invoice_number plate_number invoice_date amount vat status attachment_url
-             payment_date notes vehicle_id workshop_id breakdown_id)
+  @fields ~w(invoice_number plate_number project_name project_number invoice_date amount vat
+             status attachment_url payment_date notes vehicle_id workshop_id breakdown_id)
 
   def statuses, do: Fleetms.Enums.invoice_statuses()
 
@@ -564,9 +564,10 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
 
     assign(socket,
       invoices: safe_read(Invoice, o, [:vehicle, :workshop, :breakdown]),
-      vehicles: safe_read(Vehicle, o),
+      vehicles: safe_read(Vehicle, o, [:project]),
       workshops: safe_read(Workshop, o),
-      reports: safe_read(Issue, o),
+      reports: safe_read(Issue, o, [:project]),
+      projects: safe_read(Fleetms.FleetOps.Project, o),
       form: to_form(%{}, as: "record")
     )
   end
@@ -575,16 +576,53 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
   def handle_event("filter", params, socket),
     do: {:noreply, assign(socket, filters: Map.take(params, ["q", "status"]))}
 
-  def handle_event("edit", %{"id" => id}, socket),
-    do: {:noreply, assign(socket, editing: Enum.find(socket.assigns.invoices, &(&1.id == id)))}
+  def handle_event("edit", %{"id" => id}, socket) do
+    invoice = Enum.find(socket.assigns.invoices, &(&1.id == id))
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+    values =
+      if invoice do
+        {name, number} = project_of(socket, invoice.breakdown_id, invoice.vehicle_id)
+
+        %{
+          "project_name" => invoice.project_name || name || "",
+          "project_number" => invoice.project_number || number || ""
+        }
+      else
+        %{}
+      end
+
+    {:noreply, assign(socket, editing: invoice, form_values: values)}
+  end
+
+  def handle_event("cancel", _, socket),
+    do: {:noreply, assign(socket, editing: nil, form_values: %{})}
+
+  # Picking a breakdown report or vehicle fills project name/number.
+  def handle_event("autofill_project", %{"record" => params}, socket) do
+    {name, number} = project_of(socket, params["breakdown_id"], params["vehicle_id"])
+
+    values =
+      socket.assigns.form_values
+      |> Map.merge(Map.take(params, @fields))
+      |> Map.put("project_name", name || params["project_name"] || "")
+      |> Map.put("project_number", number || params["project_number"] || "")
+
+    {:noreply, assign(socket, form_values: values)}
+  end
+
+  def handle_event("autofill_project", _, socket), do: {:noreply, socket}
 
   def handle_event("save", %{"record" => params}, socket) do
     o = opts(socket)
     params = clean(params, @fields)
     vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == params["vehicle_id"]))
     params = Map.put_new(params, "plate_number", vehicle && vehicle.license_plate)
+    {proj_name, proj_number} = project_of(socket, params["breakdown_id"], params["vehicle_id"])
+
+    params =
+      params
+      |> Map.put("project_name", params["project_name"] || proj_name)
+      |> Map.put("project_number", params["project_number"] || proj_number)
 
     result =
       if socket.assigns.editing do
@@ -612,7 +650,13 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
 
     Enum.filter(invoices, fn i ->
       (filters["status"] in [nil, ""] or to_string(i.status) == filters["status"]) and
-        (q == "" or String.contains?(String.downcase("#{i.invoice_number} #{i.plate_number}"), q))
+        (q == "" or
+           String.contains?(
+             String.downcase(
+               "#{i.invoice_number} #{i.plate_number} #{i.project_name} #{i.project_number}"
+             ),
+             q
+           ))
     end)
   end
 
@@ -621,6 +665,40 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
       nil -> (record && Map.get(record, field)) || ""
       v -> v
     end
+  end
+
+  # Project name/number from the linked breakdown first, else the vehicle.
+  defp project_of(socket, breakdown_id, vehicle_id) do
+    report = Enum.find(socket.assigns.reports, &(&1.id == breakdown_id))
+    vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == vehicle_id))
+
+    cond do
+      report && (report.project_name || report.project) ->
+        {report.project_name || report.project.name,
+         report.project_number || (report.project && report.project.project_code)}
+
+      vehicle && vehicle.project ->
+        {vehicle.project.name, vehicle.project.project_code}
+
+      true ->
+        {nil, nil}
+    end
+  end
+
+  def project_name_of(invoice) do
+    invoice.project_name ||
+      case invoice.breakdown do
+        %Fleetms.VehicleIssues.Issue{project_name: name} -> name
+        _ -> ""
+      end
+  end
+
+  def project_number_of(invoice) do
+    invoice.project_number ||
+      case invoice.breakdown do
+        %Fleetms.VehicleIssues.Issue{project_number: number} -> number
+        _ -> ""
+      end
   end
 end
 

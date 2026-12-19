@@ -429,8 +429,8 @@ msgstr "قابلة للقيادة"
 msgid "Vehicle Drivable?"
 msgstr "هل المركبة قابلة للقيادة؟"
 
-msgid "Replacement Vehicle Required?"
-msgstr "يلزم مركبة بديلة؟"
+msgid "Tow Truck Required?"
+msgstr "هل تحتاج السيارة إلى سطحة لنقلها؟"
 
 msgid "Reported By Contact"
 msgstr "تواصل المبلّغ"
@@ -770,3 +770,6 @@ msgstr "%{name} غير موجود وتم تخطيه"
 
 msgid "Report imported as New; status, dates and cost need Maintenance or Admin"
 msgstr "استُورد البلاغ كجديد؛ الحالة والتواريخ والتكلفة تحتاج الصيانة أو الأدمن"
+
+msgid "Search invoice / plate / project..."
+msgstr "بحث برقم الفاتورة / اللوحة / المشروع..."

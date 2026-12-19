@@ -1,7 +1,7 @@
 <div class="px-4 pt-6 space-y-6">
   <h1 class="text-2xl font-bold dark:text-white"><span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Invoices") %></h1>
   <form phx-change="filter" class="grid grid-cols-2 gap-3">
-    <input name="q" value={@filters["q"]} placeholder={gettext("Search invoice / plate...")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" />
+    <input name="q" value={@filters["q"]} placeholder={gettext("Search invoice / plate / project...")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" />
     <select name="status" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""><%= gettext("All statuses") %></option>
       <%= for s <- FleetmsWeb.FleetOpsLive.Invoices.statuses() do %><option value={s} selected={@filters["status"] == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option><% end %>
     </select>
@@ -9,7 +9,7 @@
   <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
     <table class="w-full text-sm">
       <thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200"><tr>
-        <%= for h <- ["Invoice Number","Vehicle","Plate Number","Breakdown Report","Workshop","Invoice Date","Amount","VAT","Total","Status","Payment Date"] do %>
+        <%= for h <- ["Invoice Number","Vehicle","Plate Number","Project Name","Project Number","Breakdown Report","Workshop","Invoice Date","Amount","VAT","Total","Status","Payment Date"] do %>
           <th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %><th class="px-3 py-3"></th>
       </tr></thead>
       <tbody>
@@ -18,6 +18,8 @@
             <td class="px-3 py-3 font-medium"><%= i.invoice_number %></td>
             <td class="px-3 py-3"><%= i.vehicle && (i.vehicle.vehicle_number || i.vehicle.name) %></td>
             <td class="px-3 py-3"><%= i.plate_number %></td>
+            <td class="px-3 py-3"><%= FleetmsWeb.FleetOpsLive.Invoices.project_name_of(i) %></td>
+            <td class="px-3 py-3"><%= FleetmsWeb.FleetOpsLive.Invoices.project_number_of(i) %></td>
             <td class="px-3 py-3"><%= i.breakdown && i.breakdown.issue_number %></td>
             <td class="px-3 py-3"><%= i.workshop && i.workshop.name %></td>
             <td class="px-3 py-3"><%= i.invoice_date %></td>
@@ -36,10 +38,16 @@
     <h2 class="text-lg font-bold dark:text-white mb-4"><%= if @editing, do: gettext("Edit Invoice"), else: gettext("Add Invoice") %></h2>
     <.form for={@form} phx-submit="save" class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Invoice Number") %> *</label><input name="record[invoice_number]" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :invoice_number)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" required /></div>
-      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Vehicle") %></label><select name="record[vehicle_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Vehicle") %></label><select name="record[vehicle_id]" phx-change="autofill_project" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
         <%= for v <- @vehicles do %><option value={v.id} selected={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :vehicle_id) == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %></option><% end %></select></div>
-      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Breakdown Report") %></label><select name="record[breakdown_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Breakdown Report") %></label><select name="record[breakdown_id]" phx-change="autofill_project" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
         <%= for r <- @reports do %><option value={r.id} selected={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :breakdown_id) == r.id}>#<%= r.issue_number %> — <%= r.title %></option><% end %></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Project Name") %></label>
+        <input name="record[project_name]" list="invoice-project-names" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :project_name)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" />
+        <datalist id="invoice-project-names"><%= for p <- @projects do %><option value={p.name}></option><% end %></datalist></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Project Number") %></label>
+        <input name="record[project_number]" list="invoice-project-numbers" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :project_number)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" />
+        <datalist id="invoice-project-numbers"><%= for p <- @projects do %><option value={p.project_code}></option><% end %></datalist></div>
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Workshop") %></label><select name="record[workshop_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
         <%= for w <- @workshops do %><option value={w.id} selected={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :workshop_id) == w.id}><%= w.name %></option><% end %></select></div>
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Invoice Date") %></label><input type="date" name="record[invoice_date]" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :invoice_date)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>

@@ -19,6 +19,16 @@ defmodule Fleetms.FleetOps.Invoice do
       public? true
     end
 
+    # Free-text project name/number as entered on the invoice; auto-filled
+    # from the linked breakdown report or vehicle when left blank.
+    attribute :project_name, :string do
+      public? true
+    end
+
+    attribute :project_number, :string do
+      public? true
+    end
+
     attribute :invoice_date, :date do
       public? true
     end
