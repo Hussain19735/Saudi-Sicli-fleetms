@@ -3,7 +3,7 @@ defmodule Fleetms.Branding do
   Saudi Sicli company branding.
 
   To use the official company logo, drop it at
-  `priv/static/images/company-logo.png` (single replaceable file) and
+  `priv/static/images/company-logo.svg` (single replaceable file) and
   redeploy. Until then an elegant text fallback is shown.
   """
 
@@ -11,7 +11,7 @@ defmodule Fleetms.Branding do
   @company_name_ar "سيكلي السعودية"
   @credit_en "Designed and Developed by Engineer Hussain Bashaik"
   @credit_ar "تم تصميم وتطوير هذا التطبيق بواسطة المهندس حسين باشيخ"
-  @logo_path "/images/company-logo.png"
+  @logo_path "/images/company-logo.svg"
 
   def company_name("ar"), do: @company_name_ar
   def company_name(_locale), do: @company_name_en
@@ -27,7 +27,7 @@ defmodule Fleetms.Branding do
 
   def logo_available? do
     :fleetms
-    |> Application.app_dir("priv/static/images/company-logo.png")
+    |> Application.app_dir("priv/static/images/company-logo.svg")
     |> File.exists?()
   end
 
