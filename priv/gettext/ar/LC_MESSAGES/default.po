@@ -746,3 +746,9 @@ msgstr "تكلفة الصيانة حسب المشروع"
 
 msgid "Project number / name"
 msgstr "رقم / اسم المشروع"
+
+msgid "Download PDF"
+msgstr "تنزيل PDF"
+
+msgid "Print"
+msgstr "طباعة"

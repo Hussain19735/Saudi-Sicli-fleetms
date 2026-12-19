@@ -3,9 +3,7 @@ defmodule FleetmsWeb.LayoutComponents do
   import FleetmsWeb.CoreComponents, only: [button: 1]
   use FleetmsWeb, :verified_routes
   use Gettext, backend: FleetmsWeb.Gettext
-  alias Fleetms.Accounts.User
   alias Fleetms.FeatureFlags
-
 
   @doc "Saudi Sicli brand: official logo file if present, elegant text fallback otherwise."
   attr :locale, :string, default: "ar"
@@ -33,7 +31,9 @@ defmodule FleetmsWeb.LayoutComponents do
       <span :if={!@logo?} class={@text_class}>
         <%= Fleetms.Branding.company_name(@locale) %>
         <span class="block text-xs font-medium text-gray-500 dark:text-gray-400">
-          <%= if @locale == "ar", do: Fleetms.Branding.company_name_en(), else: Fleetms.Branding.company_name_ar() %>
+          <%= if @locale == "ar",
+            do: Fleetms.Branding.company_name_en(),
+            else: Fleetms.Branding.company_name_ar() %>
         </span>
       </span>
     </span>
@@ -48,13 +48,23 @@ defmodule FleetmsWeb.LayoutComponents do
     <span class="inline-flex items-center gap-1 text-sm font-medium" dir="ltr">
       <a
         href="/locale/ar"
-        class={if @locale == "ar", do: "px-2 py-1 rounded bg-red-600 text-white", else: "px-2 py-1 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"}
+        class={
+          if @locale == "ar",
+            do: "px-2 py-1 rounded bg-red-600 text-white",
+            else:
+              "px-2 py-1 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+        }
       >
         عربي
       </a>
       <a
         href="/locale/en"
-        class={if @locale == "en", do: "px-2 py-1 rounded bg-red-600 text-white", else: "px-2 py-1 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"}
+        class={
+          if @locale == "en",
+            do: "px-2 py-1 rounded bg-red-600 text-white",
+            else:
+              "px-2 py-1 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+        }
       >
         English
       </a>
@@ -193,7 +203,6 @@ defmodule FleetmsWeb.LayoutComponents do
                   </li>
                 </ul>
               </div>
-
             <% else %>
               <.link navigate={~p"/demo/sign-in"}>
                 <.button>
@@ -649,392 +658,20 @@ defmodule FleetmsWeb.LayoutComponents do
                 {"/breakdowns", gettext("Breakdown Reports"), "fa-triangle-exclamation"},
                 {"/workshops", gettext("Workshops"), "fa-screwdriver-wrench"},
                 {"/invoices", gettext("Invoices"), "fa-file-invoice-dollar"},
-                {"/sicli-reports", gettext("Reports"), "fa-file-lines"}
+                {"/sicli-reports", gettext("Reports"), "fa-file-lines"},
+                {"/users", gettext("Users"), "fa-users"}
               ] do %>
                 <li>
-                  <.link navigate={path} class="flex items-center px-2 text-base font-normal rounded-lg text-gray-900 dark:text-gray-200 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-700">
-                    <i class={"fa-solid #{icon} w-6 h-8 text-xl text-gray-500 dark:text-gray-400"}></i>
+                  <.link
+                    navigate={path}
+                    class="flex items-center px-2 text-base font-normal rounded-lg text-gray-900 dark:text-gray-200 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-700"
+                  >
+                    <i class={"fa-solid #{icon} w-6 h-8 text-xl text-gray-500 dark:text-gray-400"}>
+                    </i>
                     <span class="ml-3" sidebar-toggle-item><%= label %></span>
                   </.link>
                 </li>
               <% end %>
-              <li>
-                <button
-                  type="button"
-                  class={[
-                    "flex items-center px-2 w-full text-base font-normal text-gray-900 rounded-lg transition duration-75 group",
-                    @active_link not in [:vehicles, :vehicle_assignments] &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link in [:vehicles, :vehicle_assignments] &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                  aria-controls="dropdown-vehicles-link"
-                  data-collapse-toggle="dropdown-vehicles-link"
-                >
-                  <i class="fa-solid fa-truck w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>
-                    Vehicles
-                  </span>
-                  <i class="fa-solid fa-angle-down w-6" sidebar-toggle-item></i>
-                </button>
-
-                <ul
-                  id="dropdown-vehicles-link"
-                  class={[
-                    @active_link not in [:vehicles, :vehicle_assignments, :vehicle_general_reminders] &&
-                      "hidden",
-                    "py-2 space-y-2 "
-                  ]}
-                >
-                  <li>
-                    <.link
-                      navigate={~p"/vehicles"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :vehicles &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :vehicles &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Vehicles
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/vehicle_assignments"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :vehicle_assignments &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :vehicle_assignments &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Assignments
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/vehicle_general_reminders"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :vehicle_general_reminders &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :vehicle_general_reminders &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Reminders
-                    </.link>
-                  </li>
-                </ul>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class={[
-                    "flex items-center px-2 w-full text-base font-normal text-gray-900 rounded-lg transition duration-75 group",
-                    @active_link not in [:inspection_submissions, :inspection_forms] &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link in [:inspection_submissions, :inspection_forms] &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                  aria-controls="dropdown-inspections-link"
-                  data-collapse-toggle="dropdown-inspections-link"
-                >
-                  <i class="fa-solid fa-list-check w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>
-                    Inspections
-                  </span>
-                  <i class="fa-solid fa-angle-down w-6"></i>
-                </button>
-                <ul
-                  id="dropdown-inspections-link"
-                  class={[
-                    @active_link not in [:inspection_submissions, :inspection_forms] && "hidden",
-                    "py-2 space-y-2 "
-                  ]}
-                >
-                  <li>
-                    <.link
-                      navigate={~p"/inspection_forms"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :inspection_forms &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :inspection_forms &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Forms
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/inspections"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :inspection_submissions &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :inspection_submissions &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Submissions
-                    </.link>
-                  </li>
-                </ul>
-              </li>
-              <li :if={FeatureFlags.VehicleIssues.module_enabled?(@current_user.organization)}>
-                <.link
-                  navigate={~p"/issues"}
-                  class={[
-                    "flex items-center px-2 text-base font-normal rounded-lg transition duration-75 group",
-                    @active_link != :issues &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link == :issues &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                >
-                  <i class="fa-solid fa-circle-exclamation w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="ml-3" sidebar-toggle-item><%= gettext("Issues") %></span>
-                </.link>
-              </li>
-              <li :if={FeatureFlags.VehicleMaintenance.module_enabled?(@current_user.organization)}>
-                <button
-                  type="button"
-                  class={[
-                    "flex items-center px-2 w-full text-base font-normal text-gray-900 rounded-lg transition duration-75 group",
-                    @active_link not in [
-                      :service_tasks,
-                      :service_groups,
-                      :service_reminders,
-                      :work_orders
-                    ] &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link in [
-                      :service_tasks,
-                      :service_groups,
-                      :service_reminders,
-                      :work_orders
-                    ] && "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                  aria-controls="dropdown-service-links"
-                  data-collapse-toggle="dropdown-service-links"
-                >
-                  <i class="fa-solid fa-screwdriver-wrench w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-
-                  <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>
-                    Service
-                  </span>
-                  <i class="fa-solid fa-angle-down w-6" sidebar-toggle-item></i>
-                </button>
-                <ul
-                  id="dropdown-service-links"
-                  class={[
-                    @active_link not in [
-                      :service_reminders,
-                      :service_groups,
-                      :service_tasks,
-                      :work_orders
-                    ] && "hidden",
-                    "py-2 space-y-2 "
-                  ]}
-                >
-                  <li>
-                    <.link
-                      navigate={~p"/service_tasks"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :service_tasks &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :service_tasks &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Service Tasks
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/service_groups"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :service_groups &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :service_groups &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Service Groups
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/service_reminders"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :service_reminders &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :service_reminders &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Service Reminders
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/work_orders"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :work_orders &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :work_orders &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Work Orders
-                    </.link>
-                  </li>
-                </ul>
-              </li>
-              <li :if={FeatureFlags.Accounts.user_management_enabled?(@current_user.organization)}>
-                <button
-                  type="button"
-                  class={[
-                    "flex items-center px-2 w-full text-base font-normal text-gray-900 rounded-lg transition duration-75 group",
-                    @active_link not in [:users_list] &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link in [:users_list] &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                  aria-controls="dropdown-users"
-                  data-collapse-toggle="dropdown-users"
-                >
-                  <i class="fa-solid fa-users w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>
-                    Users
-                  </span>
-
-                  <i class="fa-solid fa-angle-down w-6" sidebar-toggle-item></i>
-                </button>
-                <ul
-                  :if={Ash.can?({User, :list}, @current_user)}
-                  id="dropdown-users"
-                  class={[@active_link != :users_list && "hidden", "py-2 space-y-2"]}
-                >
-                  <li>
-                    <.link
-                      navigate={~p"/users"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :users_list &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :users_list &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Users list
-                    </.link>
-                  </li>
-                </ul>
-              </li>
-              <li :if={FeatureFlags.Inventory.module_enabled?(@current_user.organization)}>
-                <button
-                  type="button"
-                  class={[
-                    "flex items-center px-2 w-full text-base font-normal text-gray-900 rounded-lg transition duration-75 group",
-                    @active_link not in [:parts, :inventory_locations] &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link in [:parts, :inventory_locations] &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                  aria-controls="dropdown-inventory-link"
-                  data-collapse-toggle="dropdown-inventory-link"
-                >
-                  <i class="fa-solid fa-warehouse w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>
-                    Inventory
-                  </span>
-                  <i class="fa-solid fa-angle-down w-6" sidebar-toggle-item></i>
-                </button>
-                <ul
-                  id="dropdown-inventory-link"
-                  class={[
-                    @active_link not in [:parts, :inventory_locations] && "hidden",
-                    "py-2 space-y-2 "
-                  ]}
-                >
-                  <li>
-                    <.link
-                      navigate={~p"/parts"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :parts &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :parts &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Parts
-                    </.link>
-                  </li>
-                  <li>
-                    <.link
-                      navigate={~p"/inventory_locations"}
-                      class={[
-                        "flex items-center p-2 pl-11 text-base font-normal rounded-lg transition duration-75 group",
-                        @active_link != :inventory_locations &&
-                          "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                        @active_link == :inventory_locations &&
-                          "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                      ]}
-                    >
-                      Inventory Locations
-                    </.link>
-                  </li>
-                </ul>
-              </li>
-              <li :if={FeatureFlags.FuelManagement.module_enabled?(@current_user.organization)}>
-                <.link
-                  navigate={~p"/fuel_histories"}
-                  class={[
-                    "flex items-center px-2 text-base font-normal rounded-lg transition duration-75 group",
-                    @active_link != :fuel_histories &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link == :fuel_histories &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                >
-                  <i class="fa-solid fa-gas-pump w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="ml-3" sidebar-toggle-item><%= gettext("Fuel Tracking") %></span>
-                </.link>
-              </li>
-              <li :if={FeatureFlags.Common.reports_enabled?(@current_user.organization)}>
-                <.link
-                  navigate={~p"/reports"}
-                  class={[
-                    "flex items-center px-2 text-base font-normal rounded-lg transition duration-75 group",
-                    @active_link != :reports &&
-                      "text-gray-900 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-700",
-                    @active_link == :reports &&
-                      "text-primary-600 dark:text-primary-300 bg-primary-50 dark:bg-gray-700"
-                  ]}
-                >
-                  <i class="fa-solid fa-chart-area w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
-                  </i>
-                  <span class="ml-3" sidebar-toggle-item><%= gettext("Reports") %></span>
-                </.link>
-              </li>
             </ul>
           </div>
         </div>
@@ -1115,7 +752,9 @@ defmodule FleetmsWeb.LayoutComponents do
       locale={assigns[:locale] || "ar"}
       organization={assigns[:current_user] && assigns.current_user.organization}
     />
-    <p class="mb-10 text-center"><a href="/about" class="text-sm text-primary-700 hover:underline"><%= gettext("About") %></a></p>
+    <p class="mb-10 text-center">
+      <a href="/about" class="text-sm text-primary-700 hover:underline"><%= gettext("About") %></a>
+    </p>
     """
   end
 end

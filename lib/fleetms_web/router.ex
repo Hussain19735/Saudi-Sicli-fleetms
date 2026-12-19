@@ -66,6 +66,7 @@ defmodule FleetmsWeb.Router do
       live "/invoices", FleetOpsLive.Invoices, :index
       live "/sicli-reports", FleetOpsLive.Reports, :index
       get "/reports/export.csv", ReportExportController, :export
+      get "/reports/export.pdf", ReportExportController, :pdf
       get "/vehicles/import-template.csv", ReportExportController, :template
       live "/fleet-vehicles/:id/history", FleetOpsLive.VehicleHistory, :index
       live "/vehicles", VehicleLive.List, :index

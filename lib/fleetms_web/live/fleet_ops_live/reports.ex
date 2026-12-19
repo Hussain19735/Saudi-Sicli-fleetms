@@ -6,7 +6,11 @@ defmodule FleetmsWeb.FleetOpsLive.Reports do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(active_link: :reports, type: "vehicles", filters: %{"q" => "", "status" => "", "project" => "", "from" => "", "to" => ""})
+     |> assign(
+       active_link: :reports,
+       type: "vehicles",
+       filters: %{"q" => "", "status" => "", "project" => "", "from" => "", "to" => ""}
+     )
      |> load()}
   end
 
@@ -24,17 +28,34 @@ defmodule FleetmsWeb.FleetOpsLive.Reports do
 
   @impl true
   def handle_event("filter", params, socket) do
-    type = if params["type"] in Fleetms.Reports.types(), do: params["type"], else: socket.assigns.type
+    type =
+      if params["type"] in Fleetms.Reports.types(), do: params["type"], else: socket.assigns.type
 
     {:noreply,
      socket
-     |> assign(type: type, filters: %{"q" => params["q"] || "", "status" => params["status"] || "", "project" => params["project"] || "", "from" => params["from"] || "", "to" => params["to"] || ""})
+     |> assign(
+       type: type,
+       filters: %{
+         "q" => params["q"] || "",
+         "status" => params["status"] || "",
+         "project" => params["project"] || "",
+         "from" => params["from"] || "",
+         "to" => params["to"] || ""
+       }
+     )
      |> load()}
   end
 
-  def export_url(type, filters) do
-    query = URI.encode_query(Map.merge(%{"type" => type}, Map.take(filters, ["q", "status", "project", "from", "to"])))
-    "/reports/export.csv?" <> query
+  def export_url(type, filters), do: export_path("/reports/export.csv", type, filters)
+  def pdf_url(type, filters), do: export_path("/reports/export.pdf", type, filters)
+
+  defp export_path(path, type, filters) do
+    query =
+      URI.encode_query(
+        Map.merge(%{"type" => type}, Map.take(filters, ["q", "status", "project", "from", "to"]))
+      )
+
+    path <> "?" <> query
   end
 
   def type_label("vehicles"), do: gettext("Vehicles")

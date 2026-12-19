@@ -1,5 +1,5 @@
 defmodule FleetmsWeb.ReportExportController do
-  @moduledoc "CSV (Excel-compatible, Arabic BOM) report export + vehicle import template."
+  @moduledoc "Report exports: Excel-compatible CSV, server-generated PDF, vehicle import template."
   use FleetmsWeb, :controller
 
   def export(conn, params) do
@@ -13,8 +13,51 @@ defmodule FleetmsWeb.ReportExportController do
 
       conn
       |> put_resp_content_type("text/csv; charset=utf-8")
-      |> put_resp_header("content-disposition", ~s(attachment; filename="saudi-sicli-#{type}.csv"))
+      |> put_resp_header(
+        "content-disposition",
+        ~s(attachment; filename="saudi-sicli-#{type}.csv")
+      )
       |> send_resp(200, csv)
+    else
+      redirect(conn, to: "/sign-in")
+    end
+  end
+
+  def pdf(conn, params) do
+    user = conn.assigns[:current_user]
+    tenant = get_session(conn, :tenant)
+
+    if user && tenant do
+      type = if params["type"] in Fleetms.Reports.types(), do: params["type"], else: "vehicles"
+      {headers, rows} = Fleetms.Reports.data(type, tenant, user, params)
+      locale = conn.assigns[:locale] || "ar"
+      Gettext.put_locale(FleetmsWeb.Gettext, locale)
+
+      title =
+        Gettext.gettext(FleetmsWeb.Gettext, "Reports") <>
+          " — " <> FleetmsWeb.FleetOpsLive.Reports.type_label(type)
+
+      translated_headers = Enum.map(headers, &Gettext.gettext(FleetmsWeb.Gettext, &1))
+
+      subtitle =
+        "Saudi Sicli — " <>
+          Calendar.strftime(DateTime.utc_now(), "%Y-%m-%d") <>
+          " — " <>
+          Integer.to_string(length(rows)) <> " " <> Gettext.gettext(FleetmsWeb.Gettext, "records")
+
+      pdf =
+        Fleetms.Reports.Pdf.build(title, translated_headers, rows,
+          rtl: locale == "ar",
+          subtitle: subtitle
+        )
+
+      conn
+      |> put_resp_content_type("application/pdf")
+      |> put_resp_header(
+        "content-disposition",
+        ~s(inline; filename="saudi-sicli-#{type}.pdf")
+      )
+      |> send_resp(200, pdf)
     else
       redirect(conn, to: "/sign-in")
     end
@@ -24,7 +67,10 @@ defmodule FleetmsWeb.ReportExportController do
     if conn.assigns[:current_user] do
       conn
       |> put_resp_content_type("text/csv; charset=utf-8")
-      |> put_resp_header("content-disposition", ~s(attachment; filename="vehicle-import-template.csv"))
+      |> put_resp_header(
+        "content-disposition",
+        ~s(attachment; filename="vehicle-import-template.csv")
+      )
       |> send_resp(200, Fleetms.VehicleImport.template_csv())
     else
       redirect(conn, to: "/sign-in")
