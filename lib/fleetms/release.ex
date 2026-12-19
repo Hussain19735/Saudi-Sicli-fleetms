@@ -11,6 +11,11 @@ defmodule Fleetms.Release do
     for repo <- repos() do
       {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
     end
+
+    # Fresh databases have no users and registration flag defaults off,
+    # which leaves no way to create the first account. Enable it.
+    {:ok, _} = Application.ensure_all_started(:fun_with_flags)
+    Fleetms.FeatureFlags.Accounts.enable_user_registration()
   end
 
   def rollback(repo, version) do
