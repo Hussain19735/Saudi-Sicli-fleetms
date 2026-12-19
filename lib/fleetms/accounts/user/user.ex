@@ -92,6 +92,7 @@ defmodule Fleetms.Accounts.User do
     belongs_to :organization, Organization do
       allow_nil? false
     end
+
     # has_many :assigned_work_orders, Fleetms.VehicleMaintenance.Or
 
     has_one :user_profile, UserProfile
@@ -116,6 +117,10 @@ defmodule Fleetms.Accounts.User do
     end
 
     policy action(:request_password_reset_with_password) do
+      authorize_if always()
+    end
+
+    policy action(:admin_password_reset) do
       authorize_if always()
     end
 
@@ -274,6 +279,44 @@ defmodule Fleetms.Accounts.User do
 
       validate ValidateCurrentPassword do
         only_when_valid? true
+      end
+
+      change set_context(%{private: %{ash_authentication?: true}})
+
+      change fn changeset, _context ->
+        with {:ok, strategy} <- AshAuthentication.Info.strategy(__MODULE__, :password),
+             value when is_binary(value) <- Ash.Changeset.get_argument(changeset, :new_password),
+             {:ok, hash} <- strategy.hash_provider.hash(value) do
+          Ash.Changeset.change_attribute(changeset, strategy.hashed_password_field, hash)
+        else
+          :error ->
+            raise AssumptionFailed, message: "Something went wrong while updating password"
+
+          _ ->
+            changeset
+        end
+      end
+    end
+
+    update :admin_password_reset do
+      require_atomic? false
+
+      argument :new_password, :string do
+        allow_nil? false
+        sensitive? true
+        constraints min_length: 8, max_length: 32
+      end
+
+      argument :new_password_confirmation, :string do
+        allow_nil? false
+        sensitive? true
+        constraints min_length: 8, max_length: 32
+      end
+
+      validate confirm(:new_password, :new_password_confirmation)
+
+      validate match(:new_password, @password_regex) do
+        message @invalid_password_msg
       end
 
       change set_context(%{private: %{ash_authentication?: true}})

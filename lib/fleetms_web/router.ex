@@ -229,6 +229,8 @@ defmodule FleetmsWeb.Router do
   scope "/", FleetmsWeb do
     pipe_through :browser
     get "/sign-out", AuthController, :sign_out
+    get "/admin-password-reset", AdminPasswordResetController, :new
+    post "/admin-password-reset", AdminPasswordResetController, :create
     auth_routes_for Fleetms.Accounts.User, to: AuthController
     reset_route([])
   end
