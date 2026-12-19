@@ -608,3 +608,57 @@ msgstr "لا"
 
 msgid "Date"
 msgstr "التاريخ"
+
+msgid "Project Number"
+msgstr "رقم المشروع"
+
+msgid "Select project or type below"
+msgstr "اختر مشروعًا أو اكتب بالأسفل"
+
+msgid "Please select a vehicle"
+msgstr "يرجى اختيار المركبة"
+
+msgid "Please enter the fault description"
+msgstr "يرجى إدخال وصف العطل"
+
+msgid "Fault description is too long (100 characters max); put details below"
+msgstr "وصف العطل طويل (100 حرف كحد أقصى)؛ ضع التفاصيل بالأسفل"
+
+msgid "Details are too long (1000 characters max)"
+msgstr "التفاصيل طويلة (1000 حرف كحد أقصى)"
+
+msgid "A photo could not be uploaded; remove it or choose a smaller image"
+msgstr "تعذر رفع صورة؛ احذفها أو اختر صورة أصغر"
+
+msgid "Photo is too large (8 MB max)"
+msgstr "الصورة كبيرة (8 ميغابايت كحد أقصى)"
+
+msgid "Only JPG, PNG or WebP photos are accepted"
+msgstr "تُقبل صور JPG أو PNG أو WebP فقط"
+
+msgid "Maximum 5 photos"
+msgstr "5 صور كحد أقصى"
+
+msgid "Photo could not be uploaded"
+msgstr "تعذر رفع الصورة"
+
+msgid "Could not save the report; check the fields and try again"
+msgstr "تعذر حفظ البلاغ؛ تحقق من الخانات وحاول مجددًا"
+
+msgid "Up to 5 photos, 8 MB each (JPG, PNG, WebP)"
+msgstr "حتى 5 صور، 8 ميغابايت لكل صورة (JPG، PNG، WebP)"
+
+msgid "Remove"
+msgstr "حذف"
+
+msgid "Submitting..."
+msgstr "جارٍ الإرسال..."
+
+msgid "Welcome to Saudi Sicli"
+msgstr "مرحبًا بكم في سيكلي السعودية"
+
+msgid "Welcome to the Saudi Sicli fleet management and tracking system — follow vehicles, breakdown reports, maintenance, workshops and invoices from one place, with clear indicators that help you make the right decision at the right time."
+msgstr "مرحبًا بكم في نظام إدارة ومتابعة أسطول سيكلي السعودية — تابعوا المركبات وبلاغات الأعطال والصيانة والورش والفواتير من مكان واحد، بمؤشرات واضحة تساعدكم على اتخاذ القرار الصحيح في الوقت الصحيح."
+
+msgid "Quick links"
+msgstr "روابط سريعة"

@@ -35,7 +35,7 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
 
   @fields ~w(title description mileage priority fault_category plate_number is_drivable
              reported_by_contact authority replacement_vehicle_required vehicle_id
-             project_id city_id driver_id workshop_id)
+             project_id project_name project_number city_id driver_id workshop_id)
 
   def statuses, do: Fleetms.Enums.breakdown_statuses()
   def categories, do: Fleetms.Enums.fault_categories()
@@ -44,11 +44,17 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(active_link: :breakdowns, editing: nil, filters: %{"q" => "", "status" => ""})
+     |> assign(
+       active_link: :breakdowns,
+       editing: nil,
+       filters: %{"q" => "", "status" => ""},
+       form_params: %{},
+       form_errors: []
+     )
      |> allow_upload(:photos,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 5,
-       max_file_size: 2_000_000
+       max_file_size: 8_000_000
      )
      |> load()}
   end
@@ -71,55 +77,140 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
   def handle_event("filter", params, socket),
     do: {:noreply, assign(socket, filters: Map.take(params, ["q", "status", "vehicle_id"]))}
 
-  def handle_event("vehicle_selected", %{"report" => %{"vehicle_id" => vid}}, socket) do
-    vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == vid))
-    {:noreply, assign(socket, selected_vehicle: vehicle)}
+  # Keep every typed value in assigns: any re-render (vehicle pick, photo
+  # upload progress) must not wipe the form, which previously reset the
+  # required vehicle select and made the browser silently block submit.
+  def handle_event("vehicle_selected", %{"report" => params}, socket) do
+    vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == params["vehicle_id"]))
+
+    params =
+      if vehicle && vehicle.project && blank?(params["project_name"]) &&
+           blank?(params["project_number"]) do
+        params
+        |> Map.put("project_id", vehicle.project.id)
+        |> Map.put("project_name", vehicle.project.name)
+        |> Map.put("project_number", vehicle.project.project_code)
+      else
+        params
+      end
+
+    {:noreply, assign(socket, selected_vehicle: vehicle, form_params: params)}
   end
 
   def handle_event("vehicle_selected", _, socket), do: {:noreply, socket}
 
-  def handle_event("edit", %{"id" => id}, socket) do
-    {:noreply, assign(socket, editing: Enum.find(socket.assigns.reports, &(&1.id == id)))}
+  def handle_event("project_selected", %{"report" => params}, socket) do
+    project = Enum.find(socket.assigns.projects, &(&1.id == params["project_id"]))
+
+    params =
+      if project do
+        params
+        |> Map.put("project_name", project.name)
+        |> Map.put("project_number", project.project_code)
+      else
+        params
+      end
+
+    {:noreply, assign(socket, form_params: params)}
   end
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+  def handle_event("project_selected", _, socket), do: {:noreply, socket}
+
+  def handle_event("edit", %{"id" => id}, socket) do
+    report = Enum.find(socket.assigns.reports, &(&1.id == id))
+
+    params =
+      if report do
+        Map.new(@fields, fn f -> {f, to_string(Map.get(report, String.to_atom(f)) || "")} end)
+        |> Map.put(
+          "project_name",
+          report.project_name || (report.project && report.project.name) || ""
+        )
+        |> Map.put(
+          "project_number",
+          report.project_number || (report.project && report.project.project_code) || ""
+        )
+      else
+        %{}
+      end
+
+    {:noreply, assign(socket, editing: report, form_params: params, form_errors: [])}
+  end
+
+  def handle_event("cancel", _, socket),
+    do: {:noreply, assign(socket, editing: nil, form_params: %{}, form_errors: [])}
+
+  def handle_event("validate", %{"report" => params}, socket),
+    do: {:noreply, assign(socket, form_params: params)}
 
   def handle_event("validate", _params, socket), do: {:noreply, socket}
 
-  def handle_event("save", %{"report" => params}, socket) do
+  def handle_event("cancel_upload", %{"ref" => ref}, socket),
+    do: {:noreply, cancel_upload(socket, :photos, ref)}
+
+  def handle_event("save", %{"report" => raw_params}, socket) do
     o = opts(socket)
-    params = clean(params, @fields)
+    params = raw_params |> clean(@fields) |> resolve_project(socket.assigns.projects)
     vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == params["vehicle_id"]))
 
-    params =
-      params
-      |> Map.put_new("plate_number", vehicle && vehicle.license_plate)
-      |> Map.put("date_reported", DateTime.utc_now() |> DateTime.truncate(:second))
-      |> Map.put("photo_urls", consume_photos(socket))
+    errors =
+      []
+      |> add_error(blank?(params["vehicle_id"]), gettext("Please select a vehicle"))
+      |> add_error(blank?(params["title"]), gettext("Please enter the fault description"))
+      |> add_error(
+        String.length(params["title"] || "") > 100,
+        gettext("Fault description is too long (100 characters max); put details below")
+      )
+      |> add_error(
+        String.length(params["description"] || "") > 1000,
+        gettext("Details are too long (1000 characters max)")
+      )
+      |> add_error(
+        photo_upload_errors(socket) != [],
+        gettext("A photo could not be uploaded; remove it or choose a smaller image")
+      )
 
-    result =
-      if socket.assigns.editing do
-        socket.assigns.editing
-        |> Ash.Changeset.for_update(:update_breakdown, Map.delete(params, "date_reported"), o)
-        |> Ash.update()
-      else
-        params = Map.put(params, "reported_by_id", socket.assigns.current_user.id)
+    if errors != [] do
+      {:noreply,
+       socket
+       |> assign(form_params: raw_params, form_errors: errors)
+       |> put_flash(:error, Enum.join(errors, " · "))}
+    else
+      params =
+        params
+        |> Map.put("plate_number", params["plate_number"] || (vehicle && vehicle.license_plate))
+        |> Map.put("date_reported", DateTime.utc_now() |> DateTime.truncate(:second))
+        |> Map.put("photo_urls", consume_photos(socket))
 
-        Issue
-        |> Ash.Changeset.for_create(:create_breakdown, params, o)
-        |> Ash.create()
+      result =
+        if socket.assigns.editing do
+          socket.assigns.editing
+          |> Ash.Changeset.for_update(:update_breakdown, Map.delete(params, "date_reported"), o)
+          |> Ash.update()
+        else
+          params = Map.put(params, "reported_by_id", socket.assigns.current_user.id)
+
+          Issue
+          |> Ash.Changeset.for_create(:create_breakdown, params, o)
+          |> Ash.create()
+        end
+
+      case result do
+        {:ok, _} ->
+          {:noreply,
+           socket
+           |> assign(editing: nil, form_params: %{}, form_errors: [])
+           |> load()
+           |> put_flash(:info, gettext("Saved successfully"))}
+
+        {:error, error} ->
+          msg = friendly_error(error)
+
+          {:noreply,
+           socket
+           |> assign(form_params: raw_params, form_errors: [msg])
+           |> put_flash(:error, msg)}
       end
-
-    case result do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(editing: nil)
-         |> load()
-         |> put_flash(:info, gettext("Saved successfully"))}
-
-      {:error, error} ->
-        {:noreply, put_flash(socket, :error, error_message(error))}
     end
   end
 
@@ -136,6 +227,80 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
     case result do
       {:ok, _} -> {:noreply, socket |> load() |> put_flash(:info, gettext("Status updated"))}
       _ -> {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
+    end
+  end
+
+  defp blank?(v), do: v in [nil, ""]
+  defp add_error(list, true, msg), do: list ++ [msg]
+  defp add_error(list, false, _msg), do: list
+
+  defp photo_upload_errors(socket) do
+    upload = socket.assigns.uploads.photos
+
+    Phoenix.Component.upload_errors(upload) ++
+      Enum.flat_map(upload.entries, &Phoenix.Component.upload_errors(upload, &1))
+  end
+
+  def upload_error_text(:too_large), do: gettext("Photo is too large (8 MB max)")
+  def upload_error_text(:not_accepted), do: gettext("Only JPG, PNG or WebP photos are accepted")
+  def upload_error_text(:too_many_files), do: gettext("Maximum 5 photos")
+  def upload_error_text(_), do: gettext("Photo could not be uploaded")
+
+  defp friendly_error(error) do
+    msg = error_message(error)
+
+    cond do
+      String.contains?(msg, "Forbidden") -> gettext("You do not have permission")
+      String.contains?(msg, "title") -> gettext("Please enter the fault description")
+      String.contains?(msg, "vehicle") -> gettext("Please select a vehicle")
+      true -> gettext("Could not save the report; check the fields and try again")
+    end
+  end
+
+  # Fill name/number from a chosen project; link a typed name/number to a
+  # defined project when it matches; otherwise keep the typed text as-is.
+  defp resolve_project(params, projects) do
+    name = String.trim(params["project_name"] || "")
+    number = String.trim(params["project_number"] || "")
+    chosen = Enum.find(projects, &(&1.id == params["project_id"]))
+
+    cond do
+      chosen && (blank?(name) || name == chosen.name) &&
+          (blank?(number) || number == chosen.project_code) ->
+        params
+        |> Map.put("project_name", chosen.name)
+        |> Map.put("project_number", chosen.project_code)
+
+      true ->
+        match =
+          Enum.find(projects, fn p ->
+            (number != "" && String.downcase(p.project_code) == String.downcase(number)) ||
+              (name != "" && String.downcase(p.name) == String.downcase(name))
+          end)
+
+        params
+        |> Map.put("project_id", match && match.id)
+        |> Map.put(
+          "project_name",
+          cond do
+            name == "" -> match && match.name
+            match && String.downcase(match.name) == String.downcase(name) -> match.name
+            true -> name
+          end
+        )
+        |> Map.put(
+          "project_number",
+          cond do
+            number == "" ->
+              match && match.project_code
+
+            match && String.downcase(match.project_code) == String.downcase(number) ->
+              match.project_code
+
+            true ->
+              number
+          end
+        )
     end
   end
 
@@ -157,14 +322,36 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
         (filters["vehicle_id"] in [nil, ""] or r.vehicle_id == filters["vehicle_id"]) and
         (q == "" or
            String.contains?(
-             String.downcase("#{r.issue_number} #{r.title} #{r.plate_number} #{r.description}"),
+             String.downcase(
+               "#{r.issue_number} #{r.title} #{r.plate_number} #{r.description} #{r.project_name} #{r.project_number}"
+             ),
              q
            ))
     end)
   end
 
-  def field_value(nil, _), do: ""
-  def field_value(record, field), do: Map.get(record, field) || ""
+  def field_value(params, editing, field) do
+    case Map.get(params || %{}, to_string(field)) do
+      nil -> (editing && Map.get(editing, field)) || ""
+      value -> value
+    end
+  end
+
+  def project_name_of(report) do
+    report.project_name ||
+      case report.project do
+        %Fleetms.FleetOps.Project{name: name} -> name
+        _ -> ""
+      end
+  end
+
+  def project_number_of(report) do
+    report.project_number ||
+      case report.project do
+        %Fleetms.FleetOps.Project{project_code: code} -> code
+        _ -> ""
+      end
+  end
 end
 
 defmodule FleetmsWeb.FleetOpsLive.Workshops do
@@ -385,7 +572,7 @@ defmodule FleetmsWeb.FleetOpsLive.VehicleHistory do
 
     reports =
       Issue
-      |> safe_read(o, [:workshop])
+      |> safe_read(o, [:workshop, :project])
       |> Enum.filter(&(&1.vehicle_id == id))
       |> Enum.sort_by(& &1.created_at, {:desc, DateTime})
 

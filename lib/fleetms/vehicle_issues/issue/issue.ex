@@ -124,6 +124,18 @@ defmodule Fleetms.VehicleIssues.Issue do
       public? true
     end
 
+    # Free-text project name/number as entered on the breakdown request;
+    # project_id links to a defined Project when one matches.
+    attribute :project_name, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :project_number, :string do
+      allow_nil? true
+      public? true
+    end
+
     attribute :is_drivable, :boolean do
       allow_nil? true
       public? true
@@ -294,6 +306,8 @@ defmodule Fleetms.VehicleIssues.Issue do
         :priority,
         :fault_category,
         :plate_number,
+        :project_name,
+        :project_number,
         :is_drivable,
         :reported_by_contact,
         :authority,
@@ -326,7 +340,10 @@ defmodule Fleetms.VehicleIssues.Issue do
         :priority,
         :fault_category,
         :plate_number,
+        :project_name,
+        :project_number,
         :is_drivable,
+        :reported_by_contact,
         :authority,
         :workshop_entry_date,
         :expected_completion_date,

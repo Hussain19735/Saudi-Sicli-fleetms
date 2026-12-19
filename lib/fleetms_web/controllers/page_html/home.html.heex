@@ -8,42 +8,59 @@
     <h1 class="mb-2 text-3xl font-extrabold text-gray-900 md:text-5xl dark:text-white">
       <%= gettext("Fleet Management and Tracking System") %>
     </h1>
-    <div class="mx-auto mb-3 h-1 w-16 rounded bg-red-600"></div>
-    <p class="mb-10 text-lg text-gray-500 dark:text-gray-400">
-      <%= if (assigns[:locale] || "ar") == "ar", do: "Fleet Management System", else: "نظام إدارة ومتابعة الأسطول" %>
-    </p>
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 max-w-4xl mx-auto mb-10">
-      <%= for {icon, label} <- [
-        {"🚗", gettext("Vehicle Management")},
-        {"📋", gettext("Reports and Follow-up")},
-        {"🔧", gettext("Maintenance")},
-        {"🗓️", gettext("Periodic Maintenance")},
-        {"📊", gettext("Reports and Analytics")},
-        {"🛡️", gettext("Safety and Inspection")},
-        {"🧾", gettext("Invoices and Costs")}
-      ] do %>
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5 flex flex-col items-center gap-2">
-          <span class="text-3xl" aria-hidden="true"><%= icon %></span>
-          <span class="font-semibold text-gray-900 dark:text-white"><%= label %></span>
+    <div class="mx-auto mb-8 h-1 w-16 rounded bg-red-600"></div>
+
+    <div class="mx-auto max-w-3xl bg-white dark:bg-gray-800 rounded-3xl shadow p-8 mb-8">
+      <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-3">
+        <%= gettext("Welcome to Saudi Sicli") %>
+      </h2>
+      <p class="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
+        <%= gettext(
+          "Welcome to the Saudi Sicli fleet management and tracking system — follow vehicles, breakdown reports, maintenance, workshops and invoices from one place, with clear indicators that help you make the right decision at the right time."
+        ) %>
+      </p>
+
+      <%= if @current_user do %>
+        <nav class="mt-8 flex flex-wrap justify-center gap-3" aria-label={gettext("Quick links")}>
+          <.link href={~p"/dashboard"} class="px-5 py-2.5 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700">
+            <%= gettext("Dashboard") %>
+          </.link>
+          <.link href={~p"/breakdowns"} class="px-5 py-2.5 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 dark:bg-gray-700 dark:text-red-300">
+            <%= gettext("Breakdown Reports") %>
+          </.link>
+          <.link href={~p"/fleet-vehicles"} class="px-5 py-2.5 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 dark:bg-gray-700 dark:text-red-300">
+            <%= gettext("Vehicles") %>
+          </.link>
+          <.link href={~p"/drivers"} class="px-5 py-2.5 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 dark:bg-gray-700 dark:text-red-300">
+            <%= gettext("Drivers") %>
+          </.link>
+          <.link href={~p"/projects"} class="px-5 py-2.5 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 dark:bg-gray-700 dark:text-red-300">
+            <%= gettext("Projects") %>
+          </.link>
+          <.link href={~p"/workshops"} class="px-5 py-2.5 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 dark:bg-gray-700 dark:text-red-300">
+            <%= gettext("Workshops") %>
+          </.link>
+          <.link href={~p"/invoices"} class="px-5 py-2.5 rounded-full bg-red-50 text-red-700 font-semibold hover:bg-red-100 dark:bg-gray-700 dark:text-red-300">
+            <%= gettext("Invoices") %>
+          </.link>
+        </nav>
+      <% else %>
+        <div class="mt-8 flex justify-center gap-3">
+          <.link href={~p"/sign-in"} class="px-6 py-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">
+            <%= gettext("Sign in to your account") %>
+          </.link>
+          <.link href={~p"/about"} class="px-6 py-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white font-semibold hover:bg-gray-200">
+            <%= gettext("About") %>
+          </.link>
         </div>
       <% end %>
+
+      <p class="mt-8 pt-5 border-t border-gray-100 dark:border-gray-700 text-sm font-semibold text-gray-500 dark:text-gray-400" dir="ltr">
+        Designed and Developed by Engineer Hussain Bashaik
+      </p>
     </div>
+
     <img src="/images/fleet-hero.svg" alt={gettext("Saudi Sicli fleet")} class="mx-auto mb-8 w-full max-w-5xl rounded-2xl shadow object-cover" />
-    <div class="flex justify-center gap-3 mb-10">
-      <.link navigate={~p"/sign-in"} class="px-6 py-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">
-        <%= gettext("Sign in to your account") %>
-      </.link>
-      <.link navigate={~p"/about"} class="px-6 py-3 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-semibold shadow hover:bg-gray-100">
-        <%= gettext("About") %>
-      </.link>
-    </div>
-    <div class="mx-auto max-w-xl bg-white dark:bg-gray-800 rounded-3xl shadow p-5 flex items-center gap-4 text-start">
-      <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-red-600 text-white text-2xl shrink-0" aria-hidden="true">👤</span>
-      <div>
-        <.developer_credit locale={assigns[:locale] || "ar"} organization={@current_user && @current_user.organization} />
-        <p class="text-sm font-semibold text-red-600">Vehicle Maintenance Supervisor</p>
-      </div>
-    </div>
-    <p class="mt-6 text-sm text-gray-400"><%= gettext("Version") %> 1.0.0</p>
+    <p class="mt-2 text-sm text-gray-400"><%= gettext("Version") %> 1.0.0</p>
   </div>
 </section>
