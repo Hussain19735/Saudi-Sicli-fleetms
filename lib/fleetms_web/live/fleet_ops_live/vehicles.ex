@@ -27,6 +27,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
        show_cleanup_modal: false,
        cleanup_preview: nil,
        cleanup_result: nil,
+       cleanup_running: false,
        pending_delete: nil
      )
      |> allow_upload(:import_file,
@@ -161,33 +162,18 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   def handle_event("confirm_cleanup", _, socket) do
     %{tenant: tenant, current_user: actor} = socket.assigns
 
-    case Fleetms.VehicleCleanup.cleanup(tenant, actor) do
-      {:ok, summary} ->
-        {:noreply,
-         socket
-         |> assign(
-           show_cleanup_modal: false,
-           cleanup_preview: nil,
-           cleanup_result: summary,
-           editing: nil,
-           pending_delete: nil
-         )
-         |> load()
-         |> put_flash(
-           :info,
-           gettext(
-             "Cleanup finished: %{total} deleted (%{duplicates} duplicates, %{vehicles} Vehicle records)",
-             total: summary.total_deleted,
-             duplicates: summary.duplicates_deleted,
-             vehicles: summary.vehicle_records_deleted
-           )
-         )}
-
-      {:error, :forbidden} ->
-        {:noreply,
-         socket
-         |> assign(show_cleanup_modal: false)
-         |> put_flash(:error, gettext("Only Company Admin can delete vehicles"))}
+    if Fleetms.Accounts.Roles.company_admin?(actor && actor.roles) do
+      {:noreply,
+       socket
+       |> assign(
+         show_cleanup_modal: false,
+         cleanup_preview: nil,
+         cleanup_running: true,
+         cleanup_result: nil
+       )
+       |> start_async(:vehicle_cleanup, fn -> Fleetms.VehicleCleanup.cleanup(tenant, actor) end)}
+    else
+      {:noreply, put_flash(socket, :error, gettext("Only Company Admin can delete vehicles"))}
     end
   end
 
@@ -278,6 +264,37 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
      |> assign(import_result: result)
      |> load()
      |> put_flash(:info, gettext("Import finished"))}
+  end
+
+  @impl true
+  def handle_async(:vehicle_cleanup, {:ok, {:ok, summary}}, socket) do
+    {:noreply,
+     socket
+     |> assign(cleanup_running: false, cleanup_result: summary, editing: nil, pending_delete: nil)
+     |> load()
+     |> put_flash(
+       :info,
+       gettext(
+         "Cleanup finished: %{total} deleted (%{duplicates} duplicates, %{vehicles} Vehicle records)",
+         total: summary.total_deleted,
+         duplicates: summary.duplicates_deleted,
+         vehicles: summary.vehicle_records_deleted
+       )
+     )}
+  end
+
+  def handle_async(:vehicle_cleanup, {:ok, {:error, reason}}, socket) do
+    {:noreply,
+     socket
+     |> assign(cleanup_running: false)
+     |> put_flash(:error, gettext("Cleanup failed: %{reason}", reason: inspect(reason)))}
+  end
+
+  def handle_async(:vehicle_cleanup, {:exit, reason}, socket) do
+    {:noreply,
+     socket
+     |> assign(cleanup_running: false)
+     |> put_flash(:error, gettext("Cleanup failed: %{reason}", reason: inspect(reason)))}
   end
 
   defp clean(params) do

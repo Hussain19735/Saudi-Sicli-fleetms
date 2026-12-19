@@ -8,6 +8,7 @@
     </button>
   </div>
 
+  <div :if={@cleanup_running} class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm"><%= gettext("Cleanup running in batches...") %></div>
   <div :if={@cleanup_result} class="rounded-xl border border-green-300 bg-green-50 dark:bg-gray-800 dark:border-green-800 px-4 py-3 text-sm dark:text-gray-100">
     <p class="font-bold"><%= gettext("Cleanup result") %></p>
     <p>
