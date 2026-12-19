@@ -114,12 +114,20 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
         {:ok, results} ->
           sent = Enum.count(results, &(&1.status == "sent"))
 
+          failures =
+            results
+            |> Enum.reject(&(&1.status == "sent"))
+            |> Enum.map(fn r -> "#{r.recipient}: #{r.error || r.status}" end)
+            |> Enum.join(" | ")
+            |> String.slice(0, 1200)
+
           flash =
             if sent == length(results),
               do: {:info, gettext("WhatsApp test message sent successfully")},
               else:
                 {:error,
-                 gettext("WhatsApp test message failed for some recipients; see the delivery log")}
+                 gettext("WhatsApp test message failed for some recipients; see the delivery log") <>
+                   if(failures == "", do: "", else: " — " <> failures)}
 
           {:noreply,
            socket
@@ -226,8 +234,8 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
         </p>
         <div :if={@test_results} class="rounded-lg border p-3 space-y-1">
           <p class="font-bold"><%= gettext("WhatsApp test result") %></p>
-          <p :for={r <- @test_results} class="text-sm">
-            <%= r.recipient %>: <%= r.status %> <span class="text-gray-400"><%= r.error %></span>
+          <p :for={r <- @test_results} class="text-sm break-words">
+            <%= r.recipient %>: <%= r.status %> <span class="text-red-600"><%= r.error %></span>
           </p>
         </div>
       </form>
@@ -248,7 +256,9 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
               <td class="p-2"><%= d.channel %></td>
               <td class="p-2"><%= d.event_type %></td>
               <td class="p-2"><%= d.recipient %></td>
-              <td class="p-2"><%= d.status %> <span class="text-gray-400"><%= d.error %></span></td>
+              <td class="p-2 break-words">
+                <%= d.status %> <span class="text-red-600"><%= d.error %></span>
+              </td>
               <td class="p-2"><%= d.inserted_at %></td>
             </tr>
           </tbody>

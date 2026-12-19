@@ -25,4 +25,29 @@ defmodule Fleetms.NotificationsPhoneTest do
 
     assert {:error, :forbidden} = Notifications.send_test_whatsapp("tenant", nil)
   end
+
+  test "Meta WhatsApp error code and message are exact and token-redacted" do
+    body =
+      Jason.encode!(%{
+        "error" => %{
+          "message" => "(#131047) Re-engagement message",
+          "type" => "OAuthException",
+          "code" => 131_047,
+          "error_subcode" => 123,
+          "error_data" => %{
+            "details" => "Message failed to send because more than 24 hours have passed"
+          },
+          "fbtrace_id" => "trace-1"
+        }
+      })
+
+    assert Fleetms.Workers.WhatsAppDeliveryWorker.format_meta_error(400, body, "secret-token") ==
+             "Meta error 131047 (subcode 123): (#131047) Re-engagement message: Message failed to send because more than 24 hours have passed: type=OAuthException: HTTP 400: fbtrace_id=trace-1"
+
+    refute Fleetms.Workers.WhatsAppDeliveryWorker.format_meta_error(
+             401,
+             ~s({"error":{"message":"bad secret-token","code":190}}),
+             "secret-token"
+           ) =~ "secret-token"
+  end
 end

@@ -585,20 +585,17 @@ defmodule Fleetms.Notifications do
                 {:ok, id} ->
                   Fleetms.Workers.WhatsAppDeliveryWorker.perform_delivery(tenant, id)
                   d = delivery(tenant, id)
-                  %{recipient: recipient, status: d && d.status, error: nil}
+
+                  %{
+                    recipient: recipient,
+                    status: d && d.status,
+                    error: d && d.error
+                  }
 
                 _ ->
                   %{recipient: recipient, status: "failed", error: "queue_failed"}
               end
             end)
-
-          # Attach stored error detail for failures.
-          errors =
-            deliveries(tenant, actor, 20)
-            |> Enum.filter(&(&1.event_type == "whatsapp_test"))
-            |> Map.new(&{&1.recipient, &1.error})
-
-          results = Enum.map(results, &Map.put(&1, :error, errors[&1.recipient]))
 
           audit(tenant, actor, "whatsapp_test_sent", "settings", "1", nil, %{
             "recipients" => recipients,
@@ -617,10 +614,10 @@ defmodule Fleetms.Notifications do
   def delivery(tenant, id) do
     case q(
            tenant,
-           "SELECT id::text, channel, event_type, recipient, subject, body, status FROM notification_deliveries WHERE id=$1",
+           "SELECT id::text, channel, event_type, recipient, subject, body, status, error FROM notification_deliveries WHERE id=$1",
            [uuid(id)]
          ) do
-      [[id, ch, ev, r, subj, body, status]] ->
+      [[id, ch, ev, r, subj, body, status, error]] ->
         %{
           id: id,
           channel: ch,
@@ -628,7 +625,8 @@ defmodule Fleetms.Notifications do
           recipient: r,
           subject: subj,
           body: body,
-          status: status
+          status: status,
+          error: error
         }
 
       _ ->

@@ -55,6 +55,7 @@ defmodule Fleetms.Workers.WhatsAppDeliveryWorker do
   admin enablement + environment configuration.
   """
   use Oban.Worker, queue: :notifications, max_attempts: 3
+  require Logger
 
   def perform(%Oban.Job{args: %{"tenant" => tenant, "delivery_id" => id}}),
     do: perform_delivery(tenant, id)
@@ -128,20 +129,74 @@ defmodule Fleetms.Workers.WhatsAppDeliveryWorker do
                 :ok
 
               {:ok, %{status: status, body: body}} ->
-                Fleetms.Notifications.mark_delivery(
-                  tenant,
-                  id,
-                  "failed",
-                  "HTTP #{status}: #{String.slice(body, 0, 300)}"
+                error = format_meta_error(status, body, token)
+
+                Logger.warning(
+                  "WhatsApp delivery failed delivery_id=#{id} recipient_suffix=#{recipient_suffix(recipient)} #{error}"
                 )
 
-                {:error, :whatsapp_http_error}
+                Fleetms.Notifications.mark_delivery(tenant, id, "failed", error)
+                {:error, {:whatsapp_http_error, status, error}}
 
               {:error, reason} ->
-                Fleetms.Notifications.mark_delivery(tenant, id, "failed", inspect(reason))
+                error =
+                  "WhatsApp transport error: #{inspect(reason)}"
+                  |> redact_secret(token)
+                  |> String.slice(0, 1000)
+
+                Logger.warning(
+                  "WhatsApp delivery failed delivery_id=#{id} recipient_suffix=#{recipient_suffix(recipient)} #{error}"
+                )
+
+                Fleetms.Notifications.mark_delivery(tenant, id, "failed", error)
                 {:error, reason}
             end
         end
     end
+  end
+
+  @doc """
+  Format Meta's exact WhatsApp error code/message for the admin UI and
+  delivery log. The access token is redacted if it ever appears in a body.
+  """
+  def format_meta_error(status, body, token \\ nil) do
+    body = body |> to_string() |> redact_secret(token)
+
+    case Jason.decode(body) do
+      {:ok, %{"error" => error}} when is_map(error) ->
+        code = error["code"]
+        subcode = error["error_subcode"]
+        message = error["message"]
+        details = get_in(error, ["error_data", "details"])
+        type = error["type"]
+        trace = error["fbtrace_id"]
+
+        [
+          "Meta error#{if code, do: " #{code}", else: ""}#{if subcode, do: " (subcode #{subcode})", else: ""}",
+          message,
+          details,
+          if(type, do: "type=#{type}"),
+          "HTTP #{status}",
+          if(trace, do: "fbtrace_id=#{trace}")
+        ]
+        |> Enum.reject(&(&1 in [nil, ""]))
+        |> Enum.join(": ")
+        |> redact_secret(token)
+        |> String.slice(0, 1000)
+
+      _ ->
+        "Meta HTTP #{status}: #{String.slice(body, 0, 900)}"
+    end
+  end
+
+  defp redact_secret(text, token) when is_binary(text) and is_binary(token) and token != "" do
+    String.replace(text, token, "[redacted]")
+  end
+
+  defp redact_secret(text, _token), do: to_string(text)
+
+  defp recipient_suffix(recipient) do
+    recipient = to_string(recipient)
+    if String.length(recipient) > 4, do: String.slice(recipient, -4, 4), else: recipient
   end
 end
