@@ -1,9 +1,12 @@
 defmodule FleetmsWeb.FleetOpsLive.Stage4Helpers do
   @moduledoc false
   def tenant(socket), do: socket.assigns.tenant
-  def ar?(socket), do: (socket.assigns[:locale] || "ar") != "en"
-  def title(socket, n), do: if(ar?(socket), do: n.title_ar, else: n.title_en)
-  def body(socket, n), do: if(ar?(socket), do: n.body_ar, else: n.body_en)
+
+  # Render passes the assigns map, mount passes the socket; accept both.
+  def ar?(%Phoenix.LiveView.Socket{assigns: assigns}), do: ar?(assigns)
+  def ar?(assigns) when is_map(assigns), do: (assigns[:locale] || "ar") != "en"
+  def title(assigns, n), do: if(ar?(assigns), do: n.title_ar, else: n.title_en)
+  def body(assigns, n), do: if(ar?(assigns), do: n.body_ar, else: n.body_en)
 end
 
 defmodule FleetmsWeb.FleetOpsLive.Notifications do
