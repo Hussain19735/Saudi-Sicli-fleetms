@@ -401,3 +401,210 @@ msgstr "تم الإصلاح"
 
 msgid "Other"
 msgstr "أخرى"
+
+msgid "Breakdown Reports"
+msgstr "بلاغات الأعطال"
+
+msgid "New Breakdown Report"
+msgstr "بلاغ عطل جديد"
+
+msgid "Edit Breakdown Report"
+msgstr "تعديل بلاغ العطل"
+
+msgid "Report ID"
+msgstr "رقم البلاغ"
+
+msgid "Fault Category"
+msgstr "فئة العطل"
+
+msgid "Fault Description"
+msgstr "وصف العطل"
+
+msgid "Fault Photos"
+msgstr "صور العطل"
+
+msgid "Drivable"
+msgstr "قابلة للقيادة"
+
+msgid "Vehicle Drivable?"
+msgstr "هل المركبة قابلة للقيادة؟"
+
+msgid "Replacement Vehicle Required?"
+msgstr "يلزم مركبة بديلة؟"
+
+msgid "Reported By Contact"
+msgstr "تواصل المبلّغ"
+
+msgid "Authority"
+msgstr "الجهة / السلطة"
+
+msgid "Submit Report"
+msgstr "إرسال البلاغ"
+
+msgid "Status updated"
+msgstr "تم تحديث الحالة"
+
+msgid "Search report / plate..."
+msgstr "ابحث برقم البلاغ / اللوحة..."
+
+msgid "All vehicles"
+msgstr "كل المركبات"
+
+msgid "Details"
+msgstr "التفاصيل"
+
+msgid "New"
+msgstr "جديد"
+
+msgid "Reviewed"
+msgstr "تمت المراجعة"
+
+msgid "Sent to Workshop"
+msgstr "أُرسل للورشة"
+
+msgid "Under Repair"
+msgstr "قيد الإصلاح"
+
+msgid "Cancelled"
+msgstr "ملغي"
+
+msgid "Engine"
+msgstr "المحرك"
+
+msgid "Transmission"
+msgstr "القير"
+
+msgid "Brakes"
+msgstr "الفرامل"
+
+msgid "Electrical"
+msgstr "الكهرباء"
+
+msgid "A/C"
+msgstr "المكيف"
+
+msgid "Tires"
+msgstr "الإطارات"
+
+msgid "Battery"
+msgstr "البطارية"
+
+msgid "Body"
+msgstr "الهيكل"
+
+msgid "Accident"
+msgstr "حادث"
+
+msgid "Workshops"
+msgstr "الورش"
+
+msgid "Workshop"
+msgstr "الورشة"
+
+msgid "Add Workshop"
+msgstr "إضافة ورشة"
+
+msgid "Edit Workshop"
+msgstr "تعديل ورشة"
+
+msgid "Workshop Name"
+msgstr "اسم الورشة"
+
+msgid "Search workshop..."
+msgstr "ابحث عن ورشة..."
+
+msgid "Open Repairs"
+msgstr "إصلاحات مفتوحة"
+
+msgid "Completed Repairs"
+msgstr "إصلاحات مكتملة"
+
+msgid "Avg Repair Days"
+msgstr "متوسط أيام الإصلاح"
+
+msgid "Phone"
+msgstr "الهاتف"
+
+msgid "Address"
+msgstr "العنوان"
+
+msgid "Invoices"
+msgstr "الفواتير"
+
+msgid "Invoice Number"
+msgstr "رقم الفاتورة"
+
+msgid "Add Invoice"
+msgstr "إضافة فاتورة"
+
+msgid "Edit Invoice"
+msgstr "تعديل فاتورة"
+
+msgid "Invoice Date"
+msgstr "تاريخ الفاتورة"
+
+msgid "Amount"
+msgstr "المبلغ"
+
+msgid "VAT"
+msgstr "الضريبة"
+
+msgid "Total"
+msgstr "الإجمالي"
+
+msgid "Payment Date"
+msgstr "تاريخ الدفع"
+
+msgid "Attachment"
+msgstr "المرفق"
+
+msgid "Attachment URL"
+msgstr "رابط المرفق"
+
+msgid "Notes"
+msgstr "ملاحظات"
+
+msgid "Search invoice / plate..."
+msgstr "ابحث برقم الفاتورة / اللوحة..."
+
+msgid "Pending"
+msgstr "معلقة"
+
+msgid "Under Review"
+msgstr "قيد المراجعة"
+
+msgid "Approved"
+msgstr "معتمدة"
+
+msgid "Paid"
+msgstr "مدفوعة"
+
+msgid "Rejected"
+msgstr "مرفوضة"
+
+msgid "Vehicle History"
+msgstr "سجل المركبة"
+
+msgid "Document Expiry"
+msgstr "انتهاء المستندات"
+
+msgid "Accidents"
+msgstr "الحوادث"
+
+msgid "Cost"
+msgstr "التكلفة"
+
+msgid "Vehicle not found"
+msgstr "المركبة غير موجودة"
+
+msgid "Breakdown Report"
+msgstr "بلاغ العطل"
+
+msgid "Yes"
+msgstr "نعم"
+
+msgid "No"
+msgstr "لا"
+
+msgid "Date"
+msgstr "التاريخ"

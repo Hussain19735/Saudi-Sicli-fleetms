@@ -227,8 +227,49 @@ defmodule Fleetms.Enums do
     [
       :Open,
       :Closed,
-      :Resolved
+      :Resolved,
+      :New,
+      :Reviewed,
+      :"Sent to Workshop",
+      :"Under Repair",
+      :"Waiting for Parts",
+      :"Waiting for Insurance Approval",
+      :"Ready for Collection",
+      :Cancelled
     ]
+  end
+
+  def breakdown_statuses do
+    [
+      :New,
+      :Reviewed,
+      :"Sent to Workshop",
+      :"Under Repair",
+      :"Waiting for Parts",
+      :"Waiting for Insurance Approval",
+      :"Ready for Collection",
+      :Closed,
+      :Cancelled
+    ]
+  end
+
+  def fault_categories do
+    [
+      :Engine,
+      :Transmission,
+      :Brakes,
+      :Electrical,
+      :"A/C",
+      :Tires,
+      :Battery,
+      :Body,
+      :Accident,
+      :Other
+    ]
+  end
+
+  def invoice_statuses do
+    [:Pending, :"Under Review", :Approved, :Paid, :Rejected]
   end
 
   @doc false

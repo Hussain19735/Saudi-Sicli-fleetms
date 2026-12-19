@@ -112,6 +112,66 @@ defmodule Fleetms.VehicleIssues.Issue do
       description "A list of documents related to the issue."
     end
 
+    # Stage 3 breakdown-report fields
+    attribute :fault_category, :atom do
+      allow_nil? true
+      public? true
+      constraints one_of: Fleetms.Enums.fault_categories()
+    end
+
+    attribute :plate_number, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :is_drivable, :boolean do
+      allow_nil? true
+      public? true
+      default true
+    end
+
+    attribute :reported_by_contact, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :authority, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :workshop_entry_date, :date do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :expected_completion_date, :date do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :actual_completion_date, :date do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :maintenance_cost, :decimal do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :replacement_vehicle_required, :boolean do
+      allow_nil? true
+      public? true
+      default false
+    end
+
+    attribute :photo_urls, {:array, :string} do
+      allow_nil? true
+      public? true
+      default []
+    end
+
     create_timestamp :created_at
     update_timestamp :updated_at
   end
@@ -144,6 +204,30 @@ defmodule Fleetms.VehicleIssues.Issue do
       allow_nil? true
       destination_attribute :id
       description "The work order this issue is associated with."
+    end
+
+    belongs_to :project, Fleetms.FleetOps.Project do
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :city, Fleetms.FleetOps.City do
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :driver, Fleetms.FleetOps.Driver do
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :workshop, Fleetms.FleetOps.Workshop do
+      allow_nil? true
+      public? true
+    end
+
+    has_many :invoices, Fleetms.FleetOps.Invoice do
+      destination_attribute :breakdown_id
     end
 
     has_many :issue_photos, Fleetms.VehicleIssues.IssuePhoto
@@ -197,6 +281,79 @@ defmodule Fleetms.VehicleIssues.Issue do
       change Fleetms.VehicleIssues.Issue.Changes.SetIssueNumber do
         only_when_valid? true
       end
+    end
+
+    create :create_breakdown do
+      description "Submit a vehicle breakdown report (stage 3)."
+
+      accept [
+        :date_reported,
+        :title,
+        :description,
+        :mileage,
+        :priority,
+        :fault_category,
+        :plate_number,
+        :is_drivable,
+        :reported_by_contact,
+        :authority,
+        :replacement_vehicle_required,
+        :photo_urls,
+        :vehicle_id,
+        :project_id,
+        :city_id,
+        :driver_id,
+        :workshop_id
+      ]
+
+      argument :reported_by_id, :uuid, allow_nil?: false
+      change manage_relationship(:reported_by_id, :reported_by, type: :append_and_remove)
+      change set_attribute(:status, :New)
+
+      change Fleetms.VehicleIssues.Issue.Changes.SetIssueNumber do
+        only_when_valid? true
+      end
+    end
+
+    update :update_breakdown do
+      require_atomic? false
+      description "Maintenance update of a breakdown report (stage 3)."
+
+      accept [
+        :title,
+        :description,
+        :mileage,
+        :priority,
+        :fault_category,
+        :plate_number,
+        :is_drivable,
+        :authority,
+        :workshop_entry_date,
+        :expected_completion_date,
+        :actual_completion_date,
+        :maintenance_cost,
+        :replacement_vehicle_required,
+        :photo_urls,
+        :vehicle_id,
+        :project_id,
+        :city_id,
+        :driver_id,
+        :workshop_id
+      ]
+    end
+
+    update :change_status do
+      require_atomic? false
+      description "Change breakdown status. Maintenance/Admin only (policy)."
+
+      accept [
+        :status,
+        :workshop_id,
+        :workshop_entry_date,
+        :expected_completion_date,
+        :actual_completion_date,
+        :maintenance_cost
+      ]
     end
 
     read :list do
@@ -515,8 +672,12 @@ defmodule Fleetms.VehicleIssues.Issue do
       authorize_if accessing_from(Fleetms.VehicleMaintenance.WorkOrder, :issues)
     end
 
-    policy action(:create) do
+    policy action([:create, :create_breakdown]) do
       authorize_if IsEmployee
+    end
+
+    policy action([:update_breakdown, :change_status]) do
+      authorize_if IsMaintenanceTeam
     end
 
     policy action([:save_issue_photos, :maybe_delete_existing_photos]) do

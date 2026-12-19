@@ -1,0 +1,43 @@
+<div class="px-4 pt-6 space-y-6">
+  <%= if @vehicle do %>
+    <h1 class="text-2xl font-bold dark:text-white"><span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Vehicle History") %> — <%= @vehicle.vehicle_number || @vehicle.name %> · <%= @vehicle.license_plate %></h1>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 dark:text-gray-100"><div class="text-xs text-gray-500"><%= gettext("Project") %> / <%= gettext("City") %></div><div class="font-bold"><%= @vehicle.project && @vehicle.project.name %> · <%= @vehicle.city && @vehicle.city.name_ar %></div></div>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 dark:text-gray-100"><div class="text-xs text-gray-500"><%= gettext("Driver") %></div><div class="font-bold"><%= @vehicle.driver && @vehicle.driver.name %></div></div>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 dark:text-gray-100"><div class="text-xs text-gray-500"><%= gettext("Odometer KM") %></div><div class="font-bold"><%= @vehicle.mileage %></div></div>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 dark:text-gray-100"><div class="text-xs text-gray-500"><%= gettext("Total Maintenance Cost") %></div><div class="font-bold text-red-600"><%= @total_cost %> SAR</div></div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5 dark:text-gray-100">
+      <h2 class="font-bold mb-3"><%= gettext("Document Expiry") %></h2>
+      <p class="text-sm"><%= gettext("Insurance Expiry") %>: <%= @vehicle.insurance_expiry_date %> · <%= gettext("Registration Expiry") %>: <%= @vehicle.registration_expiry_date %> · <%= gettext("Inspection Expiry") %>: <%= @vehicle.inspection_expiry_date %></p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
+      <h2 class="font-bold p-5 pb-0 dark:text-white"><%= gettext("Breakdown Reports") %> (<%= length(@reports) %>) · <%= gettext("Accidents") %>: <%= length(@accidents) %></h2>
+      <table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200"><tr>
+        <%= for h <- ["Report ID","Date","Fault Category","Workshop","Odometer KM","Cost","Status"] do %><th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %>
+      </tr></thead><tbody>
+        <%= for r <- @reports do %><tr class="border-t dark:border-gray-700 dark:text-gray-100">
+          <td class="px-3 py-3">#<%= r.issue_number %></td><td class="px-3 py-3"><%= r.date_reported && Calendar.strftime(r.date_reported, "%Y-%m-%d") %></td>
+          <td class="px-3 py-3"><%= r.fault_category && Gettext.gettext(FleetmsWeb.Gettext, to_string(r.fault_category)) %></td>
+          <td class="px-3 py-3"><%= r.workshop && r.workshop.name %></td><td class="px-3 py-3"><%= r.mileage %></td>
+          <td class="px-3 py-3"><%= r.maintenance_cost %></td>
+          <td class="px-3 py-3"><span class="px-2 py-1 rounded-full text-xs bg-red-50 text-red-700"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(r.status)) %></span></td>
+        </tr><% end %>
+      </tbody></table>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
+      <h2 class="font-bold p-5 pb-0 dark:text-white"><%= gettext("Invoices") %> (<%= length(@invoices) %>)</h2>
+      <table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200"><tr>
+        <%= for h <- ["Invoice Number","Workshop","Invoice Date","Total","Status"] do %><th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th><% end %>
+      </tr></thead><tbody>
+        <%= for i <- @invoices do %><tr class="border-t dark:border-gray-700 dark:text-gray-100">
+          <td class="px-3 py-3"><%= i.invoice_number %></td><td class="px-3 py-3"><%= i.workshop && i.workshop.name %></td>
+          <td class="px-3 py-3"><%= i.invoice_date %></td><td class="px-3 py-3 font-bold"><%= i.total_amount %> SAR</td>
+          <td class="px-3 py-3"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(i.status)) %></td>
+        </tr><% end %>
+      </tbody></table>
+    </div>
+  <% else %>
+    <p class="dark:text-gray-200"><%= gettext("Vehicle not found") %></p>
+  <% end %>
+</div>

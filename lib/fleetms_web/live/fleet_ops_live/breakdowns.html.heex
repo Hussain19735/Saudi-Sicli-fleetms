@@ -1,0 +1,119 @@
+<div class="px-4 pt-6 space-y-6">
+  <h1 class="text-2xl font-bold dark:text-white"><span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Breakdown Reports") %></h1>
+
+  <form phx-change="filter" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+    <input name="q" value={@filters["q"]} placeholder={gettext("Search report / plate...")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" />
+    <select name="status" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
+      <option value=""><%= gettext("All statuses") %></option>
+      <%= for s <- FleetmsWeb.FleetOpsLive.Breakdowns.statuses() do %>
+        <option value={s} selected={@filters["status"] == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
+      <% end %>
+    </select>
+    <select name="vehicle_id" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
+      <option value=""><%= gettext("All vehicles") %></option>
+      <%= for v <- @vehicles do %><option value={v.id} selected={@filters["vehicle_id"] == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %></option><% end %>
+    </select>
+  </form>
+
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200"><tr>
+        <%= for h <- ["Report ID","Date","Vehicle","Plate Number","Driver","Fault Category","Priority","Drivable","Workshop","Status"] do %>
+          <th class="px-3 py-3 text-start"><%= Gettext.gettext(FleetmsWeb.Gettext, h) %></th>
+        <% end %><th class="px-3 py-3"></th>
+      </tr></thead>
+      <tbody>
+        <%= for r <- FleetmsWeb.FleetOpsLive.Breakdowns.filtered(@reports, @filters) do %>
+          <tr class="border-t dark:border-gray-700 dark:text-gray-100">
+            <td class="px-3 py-3 font-medium">#<%= r.issue_number %></td>
+            <td class="px-3 py-3"><%= r.date_reported && Calendar.strftime(r.date_reported, "%Y-%m-%d") %></td>
+            <td class="px-3 py-3"><%= r.vehicle && (r.vehicle.vehicle_number || r.vehicle.name) %></td>
+            <td class="px-3 py-3"><%= r.plate_number || (r.vehicle && r.vehicle.license_plate) %></td>
+            <td class="px-3 py-3"><%= r.driver && r.driver.name %></td>
+            <td class="px-3 py-3"><%= r.fault_category && Gettext.gettext(FleetmsWeb.Gettext, to_string(r.fault_category)) %></td>
+            <td class="px-3 py-3"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(r.priority || "Low")) %></td>
+            <td class="px-3 py-3"><%= if r.is_drivable, do: gettext("Yes"), else: gettext("No") %></td>
+            <td class="px-3 py-3"><%= r.workshop && r.workshop.name %></td>
+            <td class="px-3 py-3">
+              <%= if FleetmsWeb.FleetOpsLive.Stage3Helpers.maintenance?(@current_user) do %>
+                <form phx-change="change_status" class="inline">
+                  <input type="hidden" name="report_id" value={r.id} />
+                  <select name="status" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white text-xs">
+                    <%= for s <- FleetmsWeb.FleetOpsLive.Breakdowns.statuses() do %>
+                      <option value={s} selected={to_string(r.status) == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
+                    <% end %>
+                  </select>
+                </form>
+              <% else %>
+                <span class="px-2 py-1 rounded-full text-xs bg-red-50 text-red-700"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(r.status)) %></span>
+              <% end %>
+            </td>
+            <td class="px-3 py-3 whitespace-nowrap">
+              <%= if FleetmsWeb.FleetOpsLive.Stage3Helpers.maintenance?(@current_user) do %>
+                <button phx-click="edit" phx-value-id={r.id} class="text-red-600 font-medium"><%= gettext("Edit") %></button>
+              <% end %>
+              <%= if r.vehicle_id do %><.link navigate={"/fleet-vehicles/#{r.vehicle_id}/history"} class="text-gray-600 dark:text-gray-300 ms-2"><%= gettext("Vehicle History") %></.link><% end %>
+            </td>
+          </tr>
+          <%= if r.photo_urls not in [nil, []] do %>
+            <tr class="border-t dark:border-gray-700"><td colspan="11" class="px-3 py-2">
+              <div class="flex gap-2 flex-wrap"><%= for url <- r.photo_urls do %><img src={url} class="h-20 w-28 object-cover rounded-lg" /><% end %></div>
+            </td></tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5">
+    <h2 class="text-lg font-bold dark:text-white mb-4"><%= if @editing, do: gettext("Edit Breakdown Report"), else: gettext("New Breakdown Report") %></h2>
+    <.form for={@form} phx-submit="save" phx-change="validate" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Vehicle") %> *</label>
+        <select name="report[vehicle_id]" phx-change="vehicle_selected" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" required>
+          <option value=""><%= gettext("Select vehicle") %></option>
+          <%= for v <- @vehicles do %><option value={v.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :vehicle_id) == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %> — <%= v.driver && v.driver.name %> — <%= v.mileage %> km</option><% end %>
+        </select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Fault Category") %></label>
+        <select name="report[fault_category]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
+          <%= for c <- FleetmsWeb.FleetOpsLive.Breakdowns.categories() do %>
+            <option value={c} selected={to_string(FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :fault_category)) == to_string(c)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(c)) %></option>
+          <% end %>
+        </select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Priority") %></label>
+        <select name="report[priority]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
+          <%= for p <- [:Low, :Medium, :High] do %><option value={p}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(p)) %></option><% end %>
+        </select></div>
+      <div class="md:col-span-3"><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Fault Description") %> *</label>
+        <input name="report[title]" value={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :title)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" required /></div>
+      <div class="md:col-span-3"><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Details") %></label>
+        <textarea name="report[description]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><%= FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :description) %></textarea></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Odometer KM") %></label><input type="number" step="any" name="report[mileage]" value={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :mileage)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Project") %></label>
+        <select name="report[project_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+        <%= for p <- @projects do %><option value={p.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :project_id) == p.id}><%= p.name %></option><% end %></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("City") %></label>
+        <select name="report[city_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+        <%= for c <- @cities do %><option value={c.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :city_id) == c.id}><%= c.name_ar %></option><% end %></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Driver") %></label>
+        <select name="report[driver_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+        <%= for d <- @drivers do %><option value={d.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :driver_id) == d.id}><%= d.name %></option><% end %></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Workshop") %></label>
+        <select name="report[workshop_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+        <%= for w <- @workshops do %><option value={w.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :workshop_id) == w.id}><%= w.name %></option><% end %></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Reported By Contact") %></label><input name="report[reported_by_contact]" value={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :reported_by_contact)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Authority") %></label><input name="report[authority]" value={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@editing, :authority)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Vehicle Drivable?") %></label>
+        <select name="report[is_drivable]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value="true"><%= gettext("Yes") %></option><option value="false"><%= gettext("No") %></option></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Replacement Vehicle Required?") %></label>
+        <select name="report[replacement_vehicle_required]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value="false"><%= gettext("No") %></option><option value="true"><%= gettext("Yes") %></option></select></div>
+      <div class="md:col-span-3"><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Fault Photos") %></label>
+        <.live_file_input upload={@uploads.photos} class="dark:text-gray-200" />
+        <%= for entry <- @uploads.photos.entries do %><div class="text-sm dark:text-gray-300"><%= entry.client_name %> — <%= entry.progress %>%</div><% end %>
+      </div>
+      <div class="md:col-span-3 flex gap-3">
+        <button class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium"><%= gettext("Submit Report") %></button>
+        <%= if @editing do %><button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button><% end %>
+      </div>
+    </.form>
+  </div>
+</div>

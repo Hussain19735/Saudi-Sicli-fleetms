@@ -56,6 +56,10 @@ defmodule FleetmsWeb.Router do
       live "/drivers", FleetOpsLive.Index, :drivers
       live "/projects", FleetOpsLive.Index, :projects
       live "/cities", FleetOpsLive.Index, :cities
+      live "/breakdowns", FleetOpsLive.Breakdowns, :index
+      live "/workshops", FleetOpsLive.Workshops, :index
+      live "/invoices", FleetOpsLive.Invoices, :index
+      live "/fleet-vehicles/:id/history", FleetOpsLive.VehicleHistory, :index
       live "/vehicles", VehicleLive.List, :index
       live "/vehicles/filter_form", VehicleLive.List, :filter_form
       live "/vehicles/add", VehicleLive.List, :add

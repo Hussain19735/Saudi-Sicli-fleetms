@@ -645,7 +645,10 @@ defmodule FleetmsWeb.LayoutComponents do
                 {"/fleet-vehicles", gettext("Vehicle Register"), "fa-car"},
                 {"/drivers", gettext("Drivers"), "fa-id-card"},
                 {"/projects", gettext("Projects"), "fa-diagram-project"},
-                {"/cities", gettext("Cities"), "fa-city"}
+                {"/cities", gettext("Cities"), "fa-city"},
+                {"/breakdowns", gettext("Breakdown Reports"), "fa-triangle-exclamation"},
+                {"/workshops", gettext("Workshops"), "fa-screwdriver-wrench"},
+                {"/invoices", gettext("Invoices"), "fa-file-invoice-dollar"}
               ] do %>
                 <li>
                   <.link navigate={path} class="flex items-center px-2 text-base font-normal rounded-lg text-gray-900 dark:text-gray-200 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-700">

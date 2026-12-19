@@ -1,0 +1,36 @@
+<div class="px-4 pt-6 space-y-6">
+  <h1 class="text-2xl font-bold dark:text-white"><span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Workshops") %></h1>
+  <form phx-change="search"><input name="q" value={@search} placeholder={gettext("Search workshop...")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></form>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <%= for w <- Enum.filter(@workshops, &(String.contains?(String.downcase(&1.name), String.downcase(@search)))) do %>
+      <% s = FleetmsWeb.FleetOpsLive.Workshops.stats(w, @reports, @invoices) %>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5 dark:text-gray-100">
+        <div class="flex justify-between"><h3 class="font-bold text-lg"><%= w.name %></h3>
+          <button phx-click="edit" phx-value-id={w.id} class="text-red-600 font-medium text-sm"><%= gettext("Edit") %></button></div>
+        <p class="text-sm text-gray-500"><%= w.city && w.city.name_ar %> · <%= w.contact_person %> · <%= w.phone %></p>
+        <p class="text-sm text-gray-500"><%= w.email %> · <%= w.address %></p>
+        <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div class="bg-red-50 dark:bg-gray-700 rounded-lg p-2"><div class="font-bold"><%= s.vehicles %></div><div class="text-xs"><%= gettext("Vehicles") %></div></div>
+          <div class="bg-red-50 dark:bg-gray-700 rounded-lg p-2"><div class="font-bold"><%= s.open %></div><div class="text-xs"><%= gettext("Open Repairs") %></div></div>
+          <div class="bg-red-50 dark:bg-gray-700 rounded-lg p-2"><div class="font-bold"><%= s.completed %></div><div class="text-xs"><%= gettext("Completed Repairs") %></div></div>
+          <div class="bg-red-50 dark:bg-gray-700 rounded-lg p-2 col-span-2"><div class="font-bold"><%= s.total_cost %> SAR</div><div class="text-xs"><%= gettext("Total Maintenance Cost") %></div></div>
+          <div class="bg-red-50 dark:bg-gray-700 rounded-lg p-2"><div class="font-bold"><%= s.avg_days || "—" %></div><div class="text-xs"><%= gettext("Avg Repair Days") %></div></div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5">
+    <h2 class="text-lg font-bold dark:text-white mb-4"><%= if @editing, do: gettext("Edit Workshop"), else: gettext("Add Workshop") %></h2>
+    <.form for={@form} phx-submit="save" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Workshop Name") %> *</label><input name="record[name]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@editing, :name)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" required /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("City") %></label><select name="record[city_id]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
+        <%= for c <- @cities do %><option value={c.id} selected={FleetmsWeb.FleetOpsLive.Workshops.field_value(@editing, :city_id) == c.id}><%= c.name_ar %></option><% end %></select></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Contact Person") %></label><input name="record[contact_person]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@editing, :contact_person)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Phone") %></label><input name="record[phone]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@editing, :phone)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Email") %></label><input type="email" name="record[email]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@editing, :email)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Address") %></label><input name="record[address]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@editing, :address)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
+      <div class="md:col-span-3 flex gap-3"><button class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium"><%= gettext("Save") %></button>
+      <%= if @editing do %><button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button><% end %></div>
+    </.form>
+  </div>
+</div>
