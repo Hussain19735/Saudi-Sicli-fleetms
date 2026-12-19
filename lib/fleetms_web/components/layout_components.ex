@@ -90,6 +90,7 @@ defmodule FleetmsWeb.LayoutComponents do
             <.company_brand locale={assigns[:locale] || "ar"} />
           </a>
           <div class="flex items-center lg:order-2">
+            <.language_switcher locale={assigns[:locale] || "ar"} />
             <button
               id="themeToggle"
               data-tooltip-target="tooltip-toggle"

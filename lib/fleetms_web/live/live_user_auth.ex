@@ -119,13 +119,23 @@ defmodule FleetmsWeb.LiveUserAuth do
   end
 
   def on_mount(:user_registration, _params, _session, socket) do
-    if FeatureFlags.Accounts.user_registration_enabled?(socket.assigns.current_user.organization) do
+    if registration_enabled?(socket) do
       {:cont, socket}
     else
       socket = LiveToast.put_toast(socket, :error, "Feature Disabled")
       {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
     end
   end
+  defp registration_enabled?(socket) do
+    case socket.assigns[:current_user] do
+      %{organization: %Fleetms.Accounts.Organization{} = org} ->
+        FeatureFlags.Accounts.user_registration_enabled?(org)
+
+      _ ->
+        FeatureFlags.Accounts.user_registration_enabled?()
+    end
+  end
+
   defp put_locale(socket, session) do
     locale = if session["locale"] in ["ar", "en"], do: session["locale"], else: "ar"
     Gettext.put_locale(FleetmsWeb.Gettext, locale)
