@@ -11,7 +11,7 @@ defmodule Fleetms.Accounts.User.Policies.IsTechnician do
 
   @impl true
   def match?(%User{roles: roles} = _actor, _context, _opts) do
-    :technician in roles
+    Fleetms.Accounts.Roles.maintenance_team?(roles)
   end
 
   @impl true

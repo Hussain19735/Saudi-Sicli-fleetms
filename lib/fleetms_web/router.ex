@@ -13,6 +13,7 @@ defmodule FleetmsWeb.Router do
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug FleetmsWeb.Plugs.SetTenant
+    plug FleetmsWeb.Plugs.SetLocale
     plug :load_from_session
   end
 
@@ -37,6 +38,8 @@ defmodule FleetmsWeb.Router do
     pipe_through [:browser, :public_layout]
 
     get "/", PageController, :home
+    get "/about", PageController, :about
+    get "/locale/:locale", LocaleController, :update
     get "/demo/sign-in", PageController, :demo_signin
   end
 

@@ -11,7 +11,7 @@ defmodule Fleetms.Accounts.User.Policies.IsAdmin do
 
   @impl true
   def match?(%User{roles: roles} = _actor, _context, _opts) do
-    :admin in roles
+    Fleetms.Accounts.Roles.company_admin?(roles)
   end
 
   @impl true

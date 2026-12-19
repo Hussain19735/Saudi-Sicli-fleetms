@@ -253,3 +253,14 @@
     </.simple_form>
   </div>
 </div>
+
+<div :if={@company_admin?} class="px-4 pt-6 dark:bg-gray-900">
+  <div class="bg-white shadow rounded-lg p-4 sm:p-6 xl:p-8 dark:bg-gray-800 mb-4">
+    <h3 class="mb-4 text-xl font-bold dark:text-white">Company branding / هوية الشركة</h3>
+    <.simple_form for={@branding_form} id="branding_form" phx-submit="save_branding">
+      <.input field={@branding_form[:developer_credit_ar]} type="text" label="Developer credit (Arabic)" />
+      <.input field={@branding_form[:developer_credit_en]} type="text" label="Developer credit (English)" />
+      <.button type="submit">Save branding</.button>
+    </.simple_form>
+  </div>
+</div>

@@ -10,6 +10,16 @@ defmodule FleetmsWeb.PageController do
     render(conn, :home)
   end
 
+  def about(conn, _params) do
+    organization =
+      case conn.assigns[:current_user] do
+        %{organization: org} -> org
+        _ -> nil
+      end
+
+    render(conn, :about, organization: organization)
+  end
+
   def demo_signin(conn, _params) do
     user =
       Fleetms.Accounts.User

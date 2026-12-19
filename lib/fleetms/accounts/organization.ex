@@ -30,8 +30,21 @@ defmodule Fleetms.Accounts.Organization do
   end
 
   policies do
-    policy always() do
+    bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
+    end
+
+    policy action_type(:read) do
+      authorize_if always()
+    end
+
+    policy action(:create) do
+      authorize_if always()
+    end
+
+    # Branding/credit and organization settings: Company Admin only.
+    policy action_type([:update, :destroy]) do
+      authorize_if Fleetms.Accounts.User.Policies.IsCompanyAdmin
     end
   end
 
@@ -57,6 +70,20 @@ defmodule Fleetms.Accounts.Organization do
       public? true
       constraints max_length: 20
       description "The phone number of the organization"
+    end
+
+    attribute :developer_credit_ar, :string do
+      allow_nil? true
+      public? true
+      default "تم تصميم وتطوير هذا التطبيق بواسطة المهندس حسين باشيخ"
+      constraints max_length: 255
+    end
+
+    attribute :developer_credit_en, :string do
+      allow_nil? true
+      public? true
+      default "Designed and Developed by Engineer Hussain Bashaik"
+      constraints max_length: 255
     end
 
     attribute :is_provider, :boolean do

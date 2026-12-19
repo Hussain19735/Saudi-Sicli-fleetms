@@ -1,51 +1,49 @@
-<section class="bg-white dark:bg-gray-900">
-  <div class="max-w-screen-xl px-4 py-8 mx-auto lg:py-16">
-    <div class="grid items-center gap-8 mb-8 lg:mb-16 lg:gap-12 lg:grid-cols-12">
-      <div class="col-span-6 text-center sm:mb-6 lg:text-left lg:mb-0">
-        <h1 class="mb-4 text-4xl font-extrabold leading-none tracking-tight text-gray-900 md:text-5xl xl:text-6xl dark:text-white">
-          Fleet Maintenance and Management
-        </h1>
-        <p class="max-w-xl mx-auto mb-6 font-light text-gray-500 lg:mx-0 xl:mb-8 md:text-lg xl:text-xl dark:text-gray-400">
-          Fleetms helps you to seamlessly solve your Fleet management challenges
-        </p>
-      </div>
-      <div class="col-span-6">
-        <img
-          src="https://flowbite.s3.amazonaws.com/blocks/marketing-ui/hero/search-mockup.png"
-          class="dark:hidden"
-          alt="mockup"
-        />
-        <img
-          src="https://flowbite.s3.amazonaws.com/blocks/marketing-ui/hero/search-mockup-dark.png"
-          class="hidden dark:block"
-          alt="mockup dark"
-        />
-      </div>
+<section class="relative overflow-hidden bg-gray-50 dark:bg-gray-900">
+  <div class="absolute -bottom-40 -start-40 w-96 h-96 rounded-full bg-red-600/90" aria-hidden="true"></div>
+  <div class="absolute -bottom-52 -end-40 w-96 h-96 rounded-full bg-red-600/90" aria-hidden="true"></div>
+  <div class="relative max-w-screen-xl px-4 py-10 mx-auto lg:py-16 text-center">
+    <div class="flex justify-center mb-6">
+      <.company_brand locale={assigns[:locale] || "ar"} class="h-24 sm:h-28" />
     </div>
-    <div class="grid gap-8 sm:gap-12 md:grid-cols-3">
-      <div class="flex justify-center">
-        <svg
-          class="w-6 h-6 mr-3 text-primary-600 dark:text-primary-500 shrink-0"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z"
-            clip-rule="evenodd"
-          >
-          </path>
-        </svg>
-        <div>
-          <h3 class="mb-1 text-lg font-semibold leading-tight text-gray-900 dark:text-white">
-            Vehicles Management
-          </h3>
-          <p class="font-light text-gray-500 dark:text-gray-400">
-            Manage your Fleet of vehicles
-          </p>
+    <h1 class="mb-2 text-3xl font-extrabold text-gray-900 md:text-5xl dark:text-white">
+      <%= gettext("Fleet Management and Tracking System") %>
+    </h1>
+    <div class="mx-auto mb-3 h-1 w-16 rounded bg-red-600"></div>
+    <p class="mb-10 text-lg text-gray-500 dark:text-gray-400">
+      <%= if (assigns[:locale] || "ar") == "ar", do: "Fleet Management System", else: "نظام إدارة ومتابعة الأسطول" %>
+    </p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 max-w-4xl mx-auto mb-10">
+      <%= for {icon, label} <- [
+        {"🚗", gettext("Vehicle Management")},
+        {"📋", gettext("Reports and Follow-up")},
+        {"🔧", gettext("Maintenance")},
+        {"🗓️", gettext("Periodic Maintenance")},
+        {"📊", gettext("Reports and Analytics")},
+        {"🛡️", gettext("Safety and Inspection")},
+        {"🧾", gettext("Invoices and Costs")}
+      ] do %>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5 flex flex-col items-center gap-2">
+          <span class="text-3xl" aria-hidden="true"><%= icon %></span>
+          <span class="font-semibold text-gray-900 dark:text-white"><%= label %></span>
         </div>
+      <% end %>
+    </div>
+    <img src="/images/fleet-hero.jpg" alt={gettext("Saudi Sicli fleet")} class="mx-auto mb-8 w-full max-w-5xl rounded-2xl shadow object-cover" />
+    <div class="flex justify-center gap-3 mb-10">
+      <.link navigate={~p"/sign-in"} class="px-6 py-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">
+        <%= gettext("Sign in to your account") %>
+      </.link>
+      <.link navigate={~p"/about"} class="px-6 py-3 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-semibold shadow hover:bg-gray-100">
+        <%= gettext("About") %>
+      </.link>
+    </div>
+    <div class="mx-auto max-w-xl bg-white dark:bg-gray-800 rounded-3xl shadow p-5 flex items-center gap-4 text-start">
+      <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-red-600 text-white text-2xl shrink-0" aria-hidden="true">👤</span>
+      <div>
+        <.developer_credit locale={assigns[:locale] || "ar"} organization={@current_user && @current_user.organization} />
+        <p class="text-sm font-semibold text-red-600">Vehicle Maintenance Supervisor</p>
       </div>
     </div>
+    <p class="mt-6 text-sm text-gray-400"><%= gettext("Version") %> 1.0.0</p>
   </div>
 </section>

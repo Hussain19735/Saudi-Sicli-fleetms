@@ -7,7 +7,8 @@ defmodule FleetmsWeb.LiveUserAuth do
   use FleetmsWeb, :verified_routes
   alias Fleetms.FeatureFlags
 
-  def on_mount(:require_authenticated_user, _params, _session, socket) do
+  def on_mount(:require_authenticated_user, _params, session, socket) do
+    socket = put_locale(socket, session)
     if user = socket.assigns[:current_user] do
       current_user = Ash.load!(user, :organization)
       socket =
@@ -21,7 +22,8 @@ defmodule FleetmsWeb.LiveUserAuth do
     end
   end
 
-  def on_mount(:user_optional, _params, _session, socket) do
+  def on_mount(:user_optional, _params, session, socket) do
+    socket = put_locale(socket, session)
     if user = socket.assigns[:current_user] do
       current_user = Ash.load!(user, :organization)
       socket =
@@ -35,7 +37,8 @@ defmodule FleetmsWeb.LiveUserAuth do
     end
   end
 
-  def on_mount(:redirect_if_authenticated, _params, _session, socket) do
+  def on_mount(:redirect_if_authenticated, _params, session, socket) do
+    socket = put_locale(socket, session)
     if socket.assigns[:current_user] do
       {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
     else
@@ -116,21 +119,16 @@ defmodule FleetmsWeb.LiveUserAuth do
   end
 
   def on_mount(:user_registration, _params, _session, socket) do
-    registration_enabled? =
-      case socket.assigns[:current_user] do
-        nil ->
-          FeatureFlags.Accounts.user_registration_enabled?()
-
-        user ->
-          user = Ash.load!(user, :organization)
-          FeatureFlags.Accounts.user_registration_enabled?(user.organization)
-      end
-
-    if registration_enabled? do
+    if FeatureFlags.Accounts.user_registration_enabled?(socket.assigns.current_user.organization) do
       {:cont, socket}
     else
       socket = LiveToast.put_toast(socket, :error, "Feature Disabled")
       {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
     end
+  end
+  defp put_locale(socket, session) do
+    locale = if session["locale"] in ["ar", "en"], do: session["locale"], else: "ar"
+    Gettext.put_locale(FleetmsWeb.Gettext, locale)
+    assign(socket, locale: locale, dir: if(locale == "ar", do: "rtl", else: "ltr"))
   end
 end

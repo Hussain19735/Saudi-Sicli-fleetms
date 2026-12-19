@@ -16,8 +16,17 @@ defmodule FleetmsWeb.UserLive.Settings do
       |> AshPhoenix.Form.for_update(:change_password, domain: Accounts, as: "change_password")
       |> to_form()
 
+    org = socket.assigns.current_user.organization
+
+    branding_form =
+      org
+      |> AshPhoenix.Form.for_update(:update, domain: Accounts, as: "organization")
+      |> to_form()
+
     socket =
       assign(socket, :profile_form, profile_update_form)
+      |> assign(:branding_form, branding_form)
+      |> assign(:company_admin?, Fleetms.Accounts.Roles.company_admin?(socket.assigns.current_user.roles))
       |> assign(:change_password_form, change_password_form)
       |> allow_upload(@photo_upload_ref,
         accept: ~w(.jpg .jpeg .png),
@@ -97,6 +106,26 @@ defmodule FleetmsWeb.UserLive.Settings do
      socket
      |> put_toast(:info, "Your Profile was removed")
      |> push_navigate(to: ~p"/settings")}
+  end
+
+  def handle_event("save_branding", %{"organization" => params}, socket) do
+    if socket.assigns.company_admin? do
+      case AshPhoenix.Form.submit(socket.assigns.branding_form,
+             params: params,
+             actor: socket.assigns.current_user
+           ) do
+        {:ok, _org} ->
+          {:noreply,
+           socket
+           |> put_toast(:info, "Branding was updated successfully")
+           |> push_navigate(to: ~p"/settings")}
+
+        {:error, form} ->
+          {:noreply, assign(socket, :branding_form, form)}
+      end
+    else
+      {:noreply, put_toast(socket, :error, "Only Company Admin can edit branding")}
+    end
   end
 
   defp maybe_handle_upload(socket, user_profile_resource) do

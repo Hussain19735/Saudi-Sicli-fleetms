@@ -1,0 +1,12 @@
+<section class="px-4 py-16 mx-auto max-w-3xl text-center">
+  <div class="flex justify-center mb-8">
+    <.company_brand locale={assigns[:locale] || "ar"} class="h-24" text_class="text-4xl font-bold text-gray-900 dark:text-white" />
+  </div>
+  <h1 class="mb-4 text-3xl font-extrabold text-gray-900 dark:text-white">
+    <%= gettext("About") %>
+  </h1>
+  <p class="mb-8 text-lg text-gray-600 dark:text-gray-300">
+    <%= gettext("Fleet Maintenance Management System") %>
+  </p>
+  <.developer_credit locale={assigns[:locale] || "ar"} organization={@organization} />
+</section>

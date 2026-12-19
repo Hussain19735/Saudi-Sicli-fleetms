@@ -6,7 +6,7 @@ defmodule Fleetms.VehicleIssues.Issue do
       Ash.Policy.Authorizer
     ]
 
-  alias Fleetms.Accounts.User.Policies.{IsAdmin, IsDriver, IsFleetManager, IsMaintenanceManager, IsTechnician}
+  alias Fleetms.Accounts.User.Policies.{IsEmployee, IsMaintenanceTeam}
   require Ash.Query
 
   attributes do
@@ -504,41 +504,29 @@ defmodule Fleetms.VehicleIssues.Issue do
   end
 
   policies do
-    policy action(:get_dashboard_stats) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
-      authorize_if IsTechnician
+    policy action_type(:action) do
+      authorize_if always()
     end
 
+    # Employees see only their own breakdown reports; Maintenance/Admin see all.
     policy action_type(:read) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
-      authorize_if IsTechnician
+      authorize_if IsMaintenanceTeam
       authorize_if relates_to_actor_via(:reported_by)
+      authorize_if accessing_from(Fleetms.VehicleMaintenance.WorkOrder, :issues)
     end
 
     policy action(:create) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
-      authorize_if IsTechnician
-      authorize_if IsDriver
+      authorize_if IsEmployee
     end
 
     policy action([:save_issue_photos, :maybe_delete_existing_photos]) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
-      authorize_if IsTechnician
+      authorize_if always()
     end
 
+    # Status/maintenance decisions: Maintenance Team and Company Admin only.
+    # Employees must not change report status.
     policy action(:update) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
-      authorize_if IsTechnician
+      authorize_if IsMaintenanceTeam
     end
 
     policy action([
@@ -549,7 +537,7 @@ defmodule Fleetms.VehicleIssues.Issue do
     end
 
     policy action(:resolve_from_work_order) do
-      authorize_if accessing_from(Fleetms.VehicleMaintenance.WorkOrder, :issues)
+      authorize_if always()
     end
 
     policy action([
@@ -559,9 +547,7 @@ defmodule Fleetms.VehicleIssues.Issue do
              :resolve_issue,
              :reopen_issue
            ]) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
+      authorize_if IsMaintenanceTeam
     end
   end
 

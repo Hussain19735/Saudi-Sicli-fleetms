@@ -17,7 +17,7 @@ defmodule Fleetms.Accounts.User do
 
   alias Ash.Error.Framework.AssumptionFailed
   alias Fleetms.Accounts.{Organization, Token, UserProfile}
-  alias __MODULE__.Policies.{IsAdmin, IsFleetManager, IsMaintenanceManager, IsTechnician}
+  alias __MODULE__.Policies.{IsAdmin, IsCompanyAdmin, IsMaintenanceTeam}
   alias __MODULE__.Validations.ValidateCurrentPassword
 
   @default_sorting_params %{sort_by: :updated_at, sort_order: :desc}
@@ -120,10 +120,11 @@ defmodule Fleetms.Accounts.User do
     end
 
     policy action(:list) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if IsMaintenanceManager
-      authorize_if IsTechnician
+      authorize_if IsMaintenanceTeam
+    end
+
+    policy action([:create_organization_user, :destroy]) do
+      authorize_if IsCompanyAdmin
     end
   end
 
@@ -165,7 +166,7 @@ defmodule Fleetms.Accounts.User do
 
       change manage_relationship(:organization, type: :direct_control)
       change manage_relationship(:user_profile, type: :direct_control)
-      change set_attribute(:roles, [:admin])
+      change set_attribute(:roles, [:company_admin, :admin])
     end
 
     create :create_organization_user do

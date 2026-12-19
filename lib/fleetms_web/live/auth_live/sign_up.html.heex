@@ -12,7 +12,7 @@
         method="post"
       >
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">
-          Create a free account
+          <%= gettext("Create a free account") %>
         </h2>
         <div class="w-full">
           <.inputs_for :let={organization_form} field={@form[:organization]}>
@@ -21,7 +21,7 @@
                 field={organization_form[:name]}
                 type="text"
                 placeholder="Organization or Company name"
-                label="Company/Organization"
+                label={gettext("Company/Organization")}
                 phx-debounce="500"
               />
             </div>
@@ -35,7 +35,7 @@
                 field={user_profile_form[:first_name]}
                 type="text"
                 placeholder="first name"
-                label="First Name"
+                label={gettext("First Name")}
                 phx-debounce="500"
               />
             </div>
@@ -44,7 +44,7 @@
                 field={user_profile_form[:last_name]}
                 type="text"
                 placeholder="last name"
-                label="Last Name (optional)"
+                label={gettext("Last Name (optional)")}
                 phx-debounce="500"
               />
             </div>
@@ -52,7 +52,7 @@
         </div>
         <div class="flex items-center">
           <div class="w-4/5 h-0.5 bg-gray-200 dark:bg-gray-700"></div>
-          <div class="px-5 text-center text-gray-500 dark:text-gray-400">Login Credentials</div>
+          <div class="px-5 text-center text-gray-500 dark:text-gray-400"><%= gettext("Login Credentials") %></div>
           <div class="w-4/5 h-0.5 bg-gray-200 dark:bg-gray-700"></div>
         </div>
 
@@ -63,7 +63,7 @@
               type="email"
               placeholder="name@company.com"
               required
-              label="User Email"
+              label={gettext("User Email")}
               phx-debounce="500"
             />
           </div>
@@ -73,7 +73,7 @@
               type="password"
               placeholder="••••••••"
               required
-              label="Password"
+              label={gettext("Password")}
               phx-debounce="500"
             />
           </div>
@@ -83,7 +83,7 @@
               type="password"
               placeholder="••••••••"
               required
-              label="Confirm Password"
+              label={gettext("Confirm Password")}
               phx-debounce="500"
             />
           </div>
@@ -93,10 +93,10 @@
           class="w-full text-white bg-primary-600 hover:bg-primary-700 focus:ring-4 focus:outline-none focus:ring-primary-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-700"
           phx-disable-with="Creating Account..."
         >
-          Create an account
+          <%= gettext("Create an account") %>
         </.button>
         <p class="text-sm font-light text-gray-500 dark:text-gray-300">
-          Already have an account?
+          <%= gettext("Already have an account?") %>
           <.link
             navigate={~p"/sign-in"}
             class="font-medium text-primary-600 hover:underline dark:text-primary-500"
@@ -109,13 +109,13 @@
     <div class="flex justify-center items-center py-6 px-4 bg-primary-700 lg:py-0 sm:px-0">
       <div class="max-w-md xl:max-w-xl">
         <a href="#" class="flex items-center mb-4 text-2xl font-semibold text-white">
-          <img src="/images/logo_dark.svg" class="mr-2 h-20" alt="Fleetms Logo" />
+          <.company_brand locale={assigns[:locale] || "ar"} class="h-20" text_class="text-3xl font-bold text-white" />
         </a>
         <h1 class="mb-4 text-3xl font-extrabold tracking-tight leading-none text-white xl:text-5xl">
-          Explore Fleetms
+          <%= Fleetms.Branding.company_name(assigns[:locale] || "ar") %>
         </h1>
         <p class="mb-4 font-light text-primary-200 lg:mb-8">
-          Sign up for free to get started, explore how Fleetms features can help you streamline your Fleet management
+          <%= gettext("Fleet Maintenance Management System") %>
         </p>
       </div>
     </div>

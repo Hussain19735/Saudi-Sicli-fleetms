@@ -8,7 +8,7 @@ defmodule Fleetms.FuelManagement.FuelHistory do
       Ash.Policy.Authorizer
     ]
 
-  alias Fleetms.Accounts.User.Policies.{IsAdmin, IsFleetManager, IsTechnician}
+  alias Fleetms.Accounts.User.Policies.{IsAdmin, IsDriver, IsFleetManager, IsMaintenanceTeam, IsTechnician}
 
   require Ash.Query
 
@@ -87,7 +87,8 @@ defmodule Fleetms.FuelManagement.FuelHistory do
     end
 
     policy action_type(:read) do
-      authorize_if always()
+      authorize_if IsMaintenanceTeam
+      authorize_if relates_to_actor_via(:refueled_by)
     end
 
     policy action(:create) do
@@ -98,9 +99,7 @@ defmodule Fleetms.FuelManagement.FuelHistory do
     end
 
     policy action(:update) do
-      authorize_if IsAdmin
-      authorize_if IsFleetManager
-      authorize_if relates_to_actor_via(:refueled_by)
+      authorize_if IsMaintenanceTeam
     end
 
     policy action(:destroy) do

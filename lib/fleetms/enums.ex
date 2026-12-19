@@ -306,10 +306,12 @@ defmodule Fleetms.Enums do
   @doc false
   def basic_user_roles do
     [
+      :company_admin,
+      :maintenance_team,
+      :employee,
+      # legacy roles kept for compatibility
       :admin,
       :fleet_manager,
-      :maintenance_manager,
-      :finance,
       :technician,
       :driver,
       :viewer

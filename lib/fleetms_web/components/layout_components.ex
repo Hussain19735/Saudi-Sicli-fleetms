@@ -2,27 +2,92 @@ defmodule FleetmsWeb.LayoutComponents do
   use Phoenix.Component
   import FleetmsWeb.CoreComponents, only: [button: 1]
   use FleetmsWeb, :verified_routes
+  use Gettext, backend: FleetmsWeb.Gettext
   alias Fleetms.Accounts.User
   alias Fleetms.FeatureFlags
+
+
+  @doc "Saudi Sicli brand: official logo file if present, elegant text fallback otherwise."
+  attr :locale, :string, default: "ar"
+  attr :class, :string, default: "h-12"
+  attr :text_class, :string, default: "text-xl font-bold text-gray-900 dark:text-white"
+
+  def company_brand(assigns) do
+    assigns = assign(assigns, :logo?, Fleetms.Branding.logo_available?())
+
+    ~H"""
+    <span class="inline-flex items-center gap-3">
+      <img
+        :if={@logo?}
+        src={Fleetms.Branding.logo_path()}
+        class={@class}
+        alt={Fleetms.Branding.company_name(@locale)}
+      />
+      <span
+        :if={!@logo?}
+        class="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-red-600 text-white font-extrabold shrink-0"
+        aria-hidden="true"
+      >
+        SS
+      </span>
+      <span :if={!@logo?} class={@text_class}>
+        <%= Fleetms.Branding.company_name(@locale) %>
+        <span class="block text-xs font-medium text-gray-500 dark:text-gray-400">
+          <%= if @locale == "ar", do: Fleetms.Branding.company_name_en(), else: Fleetms.Branding.company_name_ar() %>
+        </span>
+      </span>
+    </span>
+    """
+  end
+
+  @doc "Arabic / English language switcher (full reload via LocaleController)."
+  attr :locale, :string, default: "ar"
+
+  def language_switcher(assigns) do
+    ~H"""
+    <span class="inline-flex items-center gap-1 text-sm font-medium" dir="ltr">
+      <a
+        href="/locale/ar"
+        class={if @locale == "ar", do: "px-2 py-1 rounded bg-red-600 text-white", else: "px-2 py-1 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"}
+      >
+        عربي
+      </a>
+      <a
+        href="/locale/en"
+        class={if @locale == "en", do: "px-2 py-1 rounded bg-red-600 text-white", else: "px-2 py-1 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"}
+      >
+        English
+      </a>
+    </span>
+    """
+  end
+
+  @doc "Developer credit (admin-editable via organization settings)."
+  attr :locale, :string, default: "ar"
+  attr :organization, :map, default: nil
+
+  def developer_credit(assigns) do
+    ~H"""
+    <p class="text-sm text-center text-gray-500 dark:text-gray-400">
+      <%= Fleetms.Branding.credit(@organization, @locale) %>
+    </p>
+    """
+  end
 
   @doc """
   A Navbar component for public pages
   """
 
   attr :current_user, :map, required: true
+  attr :locale, :string, default: "ar"
 
   def public_navbar(assigns) do
     ~H"""
     <header>
       <nav class="bg-white border-gray-200 px-4 lg:px-6 py-2.5 dark:bg-gray-800">
         <div class="flex flex-wrap justify-between items-center mx-auto max-w-screen-xl">
-          <a href="https://flowbite.com" class="flex items-center">
-            <img src="/images/logo_light.svg" class="dark:hidden mr-3 h-6 sm:h-14" alt="Fleetms Logo" />
-            <img
-              src="/images/logo_dark.svg"
-              class="hidden dark:flex mr-3 h-6 sm:h-14"
-              alt="Fleetms Logo"
-            />
+          <a href="/" class="flex items-center">
+            <.company_brand locale={assigns[:locale] || "ar"} />
           </a>
           <div class="flex items-center lg:order-2">
             <button
@@ -228,6 +293,7 @@ defmodule FleetmsWeb.LayoutComponents do
   end
 
   attr :current_user, :map, required: false
+  attr :locale, :string, default: "ar"
 
   def navbar(assigns) do
     ~H"""
@@ -294,10 +360,10 @@ defmodule FleetmsWeb.LayoutComponents do
                 </path>
               </svg>
             </button>
-            <.link href={~p"/"} class="flex mr-14">
-              <img src="/images/logo_light.svg" class="dark:hidden mr-3 h-10" alt="Fleetms Logo" />
-              <img src="/images/logo_dark.svg" class="hidden dark:block mr-3 h-10" alt="Fleetms Logo" />
+            <.link href={~p"/dashboard"} class="flex mr-14">
+              <.company_brand locale={assigns[:locale] || "ar"} class="h-10" />
             </.link>
+            <.language_switcher locale={assigns[:locale] || "ar"} />
             <form action="#" method="GET" class="hidden lg:block lg:pl-2">
               <label for="topbar-search" class="sr-only">Search</label>
               <div class="relative mt-1 lg:w-96">
@@ -515,13 +581,14 @@ defmodule FleetmsWeb.LayoutComponents do
 
   attr :active_link, :any, required: true
   attr :current_user, :map, required: true
+  attr :locale, :string, default: "ar"
 
   def sidebar(assigns) do
     ~H"""
     <aside
       id="sidebar"
       phx-hook="initSidebarJs"
-      class="flex hidden fixed top-0 left-0 z-20 flex-col flex-shrink-0 pt-16 w-64 h-full duration-75 lg:flex transition-width"
+      class="flex hidden fixed top-0 start-0 z-20 flex-col flex-shrink-0 pt-16 w-64 h-full duration-75 lg:flex transition-width"
       aria-label="Sidebar"
     >
       <div class="flex relative flex-col flex-1 pt-0 min-h-0 bg-white border-r border-gray-200 dark:bg-gray-800 dark:border-gray-700">
@@ -570,7 +637,7 @@ defmodule FleetmsWeb.LayoutComponents do
                 >
                   <i class="fa-solid fa-chart-pie w-6 h-8 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
                   </i>
-                  <span class="ml-3" sidebar-toggle-item>Dashboard</span>
+                  <span class="ml-3" sidebar-toggle-item><%= gettext("Dashboard") %></span>
                 </.link>
               </li>
               <li>
@@ -716,7 +783,7 @@ defmodule FleetmsWeb.LayoutComponents do
                 >
                   <i class="fa-solid fa-circle-exclamation w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
                   </i>
-                  <span class="ml-3" sidebar-toggle-item>Issues</span>
+                  <span class="ml-3" sidebar-toggle-item><%= gettext("Issues") %></span>
                 </.link>
               </li>
               <li :if={FeatureFlags.VehicleMaintenance.module_enabled?(@current_user.organization)}>
@@ -931,7 +998,7 @@ defmodule FleetmsWeb.LayoutComponents do
                 >
                   <i class="fa-solid fa-gas-pump w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
                   </i>
-                  <span class="ml-3" sidebar-toggle-item>Fuel Tracking</span>
+                  <span class="ml-3" sidebar-toggle-item><%= gettext("Fuel Tracking") %></span>
                 </.link>
               </li>
               <li :if={FeatureFlags.Common.reports_enabled?(@current_user.organization)}>
@@ -947,7 +1014,7 @@ defmodule FleetmsWeb.LayoutComponents do
                 >
                   <i class="fa-solid fa-chart-area w-6 h-8 pt-1 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
                   </i>
-                  <span class="ml-3" sidebar-toggle-item>Reports</span>
+                  <span class="ml-3" sidebar-toggle-item><%= gettext("Reports") %></span>
                 </.link>
               </li>
             </ul>
@@ -973,6 +1040,9 @@ defmodule FleetmsWeb.LayoutComponents do
     </div>
     """
   end
+
+  attr :current_user, :map, default: nil
+  attr :locale, :string, default: "ar"
 
   def footer(assigns) do
     ~H"""
@@ -1020,14 +1090,14 @@ defmodule FleetmsWeb.LayoutComponents do
         </li>
       </ul>
     </footer>
-    <div class="fleet-brand-footer mx-4 my-8 border-t border-gray-200 pt-5 text-center dark:border-gray-700">
-      <p class="text-xs font-medium tracking-wide text-gray-500 dark:text-gray-400">
-        Designed and Developed by <span class="font-semibold text-gray-700 dark:text-gray-200">Engineer Hussain Bashaik</span>
-      </p>
-      <p class="mt-1 text-xs text-gray-400 dark:text-gray-500" lang="ar" dir="rtl">
-        تصميم وتطوير المهندس حسين باشيخ
-      </p>
-    </div>
+    <p class="mt-10 text-sm text-center text-gray-500">
+      &copy; <%= Fleetms.Branding.company_name(assigns[:locale] || "ar") %>
+    </p>
+    <.developer_credit
+      locale={assigns[:locale] || "ar"}
+      organization={assigns[:current_user] && assigns.current_user.organization}
+    />
+    <p class="mb-10 text-center"><a href="/about" class="text-sm text-primary-700 hover:underline"><%= gettext("About") %></a></p>
     """
   end
 end

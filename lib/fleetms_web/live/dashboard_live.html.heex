@@ -1,21 +1,15 @@
+<div class="px-4 pt-6 flex flex-wrap items-center justify-between gap-4">
+  <.company_brand locale={assigns[:locale] || "ar"} />
+  <h1 class="text-2xl font-bold text-gray-900 dark:text-white"><%= gettext("Fleet Management and Tracking System") %></h1>
+</div>
 <div class="px-4 pt-6">
-  <section class="fleet-dashboard-heading mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <p class="fleet-eyebrow mb-1">SAUDI SICLI · FLEET OPERATIONS</p>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">نظرة عامة على الأسطول</h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">تابع جاهزية المركبات والفحوصات وأعمال الصيانة من لوحة واحدة.</p>
-    </div>
-    <div class="fleet-dashboard-meta text-sm text-gray-500 dark:text-gray-400">
-      لوحة إدارة الأسطول
-    </div>
-  </section>
   <div class="grid gap-2 xl:grid-cols-3">
     <div class="w-full col-span-1 bg-white rounded-lg shadow dark:bg-gray-800 p-4 md:p-6">
       <div class="flex justify-between mb-3">
         <div class="flex items-center">
           <div class="flex justify-center items-center">
             <h5 class="text-xl font-bold leading-none text-gray-900 dark:text-white pe-1">
-              المركبات
+              <%= gettext("Vehicles") %>
             </h5>
           </div>
         </div>
@@ -28,14 +22,14 @@
             <dt class="w-8 h-8 rounded-full bg-teal-100 dark:bg-gray-500 text-teal-600 dark:text-teal-300 text-sm font-medium flex items-center justify-center mb-1">
               <%= @vehicle_dashboard_stats.active %>
             </dt>
-            <dd class="text-teal-600 dark:text-teal-300 text-sm font-medium">نشطة</dd>
+            <dd class="text-teal-600 dark:text-teal-300 text-sm font-medium"><%= gettext("Active") %></dd>
           </dl>
           <dl class="bg-primary-50 dark:bg-gray-600 rounded-lg flex flex-col items-center justify-center h-[78px]">
             <dt class="w-8 h-8 rounded-full bg-primary-100 dark:bg-gray-500 text-primary-600 dark:text-primary-300 text-sm font-medium flex items-center justify-center mb-1">
               <%= @vehicle_dashboard_stats.under_maintenance %>
             </dt>
             <dd class="text-primary-600 dark:text-primary-300 text-sm font-medium">
-              تحت الصيانة
+              <%= gettext("Maintenance") %>
             </dd>
           </dl>
           <dl class="bg-orange-50 dark:bg-gray-600 rounded-lg flex flex-col items-center justify-center h-[78px]">
@@ -43,7 +37,7 @@
               <%= @vehicle_dashboard_stats.out_of_service %>
             </dt>
             <dd class="text-orange-600 dark:text-orange-300 text-sm font-medium">
-              خارج الخدمة
+              <%= gettext("Out of Service") %>
             </dd>
           </dl>
         </div>
@@ -60,7 +54,7 @@
       <div class="items-center justify-between pb-4 border-b border-gray-200 sm:flex dark:border-gray-700">
         <div class="w-full mb-4 sm:mb-0">
           <span class="text-2xl font-bold leading-none text-gray-900 sm:text-3xl dark:text-white">
-            الفحوصات
+            Inspections
           </span>
           <.spinner :if={@loading_inspection_dashboard_stats} />
           <p
@@ -68,7 +62,7 @@
             class="flex items-center text-base font-normal text-gray-500 dark:text-gray-400"
           >
             <span class="flex items-center mr-1.5 text-lg text-primary-500 dark:text-primary-400">
-              <%= @total_inspections %> Total الفحوصات
+              <%= @total_inspections %> Total Inspections
             </span>
           </p>
         </div>
@@ -93,20 +87,20 @@
     class="grid gap-2 grid-cols-12 mt-2"
   >
     <div class="w-full p-4 md:col-span-6 lg:col-span-5 bg-white rounded-lg shadow dark:bg-gray-800">
-      <!-- Card العنوان -->
-      <h3 class="text-xl font-bold leading-none text-gray-900 dark:text-white">البلاغات</h3>
+      <!-- Card Title -->
+      <h3 class="text-xl font-bold leading-none text-gray-900 dark:text-white"><%= gettext("Issues") %></h3>
 
       <div class="bg-gray-50 dark:bg-gray-700 p-3 rounded-lg">
         <.spinner :if={@loading_issues_dashboard_stats} />
         <div :if={not @loading_issues_dashboard_stats} class="grid grid-cols-3 gap-3 mb-2">
           <h5 class="bg-primary-50 dark:bg-gray-600 text-lg text-center text-primary-600 dark:text-primary-300 rounded-md">
-            <span class="font-bold">مفتوحة: <%= @issues_dashboard_stats.open %></span>
+            <span class="font-bold">Open: <%= @issues_dashboard_stats.open %></span>
           </h5>
           <h5 class="bg-orange-50 dark:bg-gray-600 text-lg text-center text-orange-600 dark:text-orange-300 rounded-md">
-            <span class="font-bold">مغلقة: <%= @issues_dashboard_stats.closed %></span>
+            <span class="font-bold">Closed: <%= @issues_dashboard_stats.closed %></span>
           </h5>
           <h5 class="bg-teal-50 dark:bg-gray-600 text-lg text-center text-teal-600 dark:text-teal-300 rounded-md">
-            <span class="font-bold">تم حلها: <%= @issues_dashboard_stats.resolved %></span>
+            <span class="font-bold">Resolved: <%= @issues_dashboard_stats.resolved %></span>
           </h5>
         </div>
       </div>
@@ -125,7 +119,7 @@
             aria-controls="accordion-color-body-1"
             data-clone-attributes=""
           >
-            <span>أحدث البلاغات</span>
+            <span><%= gettext("Top Recent Issues") %></span>
             <svg
               data-accordion-icon
               class="w-3 h-3 rotate-180 shrink-0"
@@ -169,7 +163,7 @@
                   aria-selected="false"
                   i
                 >
-                  عالية
+                  High
                 </button>
               </li>
               <li class="me-2" role="presentation">
@@ -182,7 +176,7 @@
                   aria-controls="medium-priority"
                   aria-selected="false"
                 >
-                  متوسطة
+                  Medium
                 </button>
               </li>
               <li class="me-2" role="presentation">
@@ -195,7 +189,7 @@
                   aria-controls="low-and-none-priority"
                   aria-selected="false"
                 >
-                  منخفضة وغير محددة
+                  Low & None
                 </button>
               </li>
             </ul>
@@ -217,16 +211,16 @@
                   <thead>
                     <tr>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 rounded-l border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        العنوان
+                        Title
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        الحالة
+                        Status
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        الأولوية
+                        Priority
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        وقت البلاغ
+                        Time Reported
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 rounded-r border-r-0 border-l-0 min-w-140-px dark:bg-gray-700 dark:text-white">
                       </th>
@@ -244,7 +238,7 @@
                       </th>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
                         <.link navigate={~p"/issues/#{issue}"}>
-                          <.badge kind={:primary} label="مفتوح" />
+                          <.badge kind={:primary} label="Open" />
                         </.link>
                       </td>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
@@ -280,16 +274,16 @@
                   <thead>
                     <tr>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 rounded-l border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        العنوان
+                        Title
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        الحالة
+                        Status
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        الأولوية
+                        Priority
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        وقت البلاغ
+                        Time Reported
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 rounded-r border-r-0 border-l-0 min-w-140-px dark:bg-gray-700 dark:text-white">
                       </th>
@@ -307,7 +301,7 @@
                       </th>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
                         <.link navigate={~p"/issues/#{issue}"}>
-                          <.badge kind={:primary} label="مفتوح" />
+                          <.badge kind={:primary} label="Open" />
                         </.link>
                       </td>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
@@ -343,16 +337,16 @@
                   <thead>
                     <tr>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 rounded-l border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        العنوان
+                        Title
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        الحالة
+                        Status
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        الأولوية
+                        Priority
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                        وقت البلاغ
+                        Time Reported
                       </th>
                       <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 rounded-r border-r-0 border-l-0 min-w-140-px dark:bg-gray-700 dark:text-white">
                       </th>
@@ -370,7 +364,7 @@
                       </th>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
                         <.link navigate={~p"/issues/#{issue}"}>
-                          <.badge kind={:primary} label="مفتوح" />
+                          <.badge kind={:primary} label="Open" />
                         </.link>
                       </td>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
@@ -461,7 +455,7 @@
               data-clone-attributes=""
               aria-controls="service-reminder-stats-accordion-collapse-body-1"
             >
-              <span>Top 5 Common Service Tasks by Reminder الحالة</span>
+              <span>Top 5 Common Service Tasks by Reminder Status</span>
               <svg
                 data-accordion-icon
                 class="w-3 h-3 rotate-180 shrink-0"
@@ -542,7 +536,7 @@
                           Task Name
                         </th>
                         <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                          المركبات
+                          Vehicles
                         </th>
                       </tr>
                     </thead>
@@ -586,7 +580,7 @@
                           Task Name
                         </th>
                         <th class="py-3 px-4 text-xs font-semibold text-left text-gray-700 uppercase align-middle whitespace-nowrap bg-gray-50 border-r-0 border-l-0 dark:bg-gray-700 dark:text-white">
-                          المركبات
+                          Vehicles
                         </th>
                       </tr>
                     </thead>
@@ -628,7 +622,7 @@
         <div class="flex items-center">
           <div class="flex justify-center items-center">
             <h5 class="text-xl font-bold leading-none text-gray-900 dark:text-white pe-1">
-              Work Orders
+              <%= gettext("Work Orders") %>
             </h5>
           </div>
         </div>
@@ -646,7 +640,7 @@
             <%= @work_order_dashboard_stats.open %>
           </dt>
           <dd class="text-primary-600 dark:text-primary-300 text-lg font-medium">
-            مفتوح
+            Open
           </dd>
         </dl>
         <dl class="bg-green-50 dark:bg-gray-600 rounded-lg flex flex-col items-center justify-center h-[78px]">

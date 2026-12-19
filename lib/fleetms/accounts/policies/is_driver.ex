@@ -11,7 +11,7 @@ defmodule Fleetms.Accounts.User.Policies.IsDriver do
 
   @impl true
   def match?(%User{roles: roles} = _actor, _context, _opts) do
-    :driver in roles
+    Fleetms.Accounts.Roles.employee?(roles)
   end
 
   @impl true

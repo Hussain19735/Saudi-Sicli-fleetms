@@ -3,21 +3,22 @@
     href="/"
     class="flex justify-center items-center mb-8 text-2xl font-semibold lg:mb-10 dark:text-white"
   >
-    <img src="/images/logo_light.svg" class="dark:hidden mr-4 h-20" alt="Fleetms Logo" />
-    <img src="/images/logo_dark.svg" class="hidden dark:block mr-4 h-20" alt="Fleetms Logo" />
+    <.company_brand locale={assigns[:locale] || "ar"} class="h-20" text_class="text-3xl font-bold text-gray-900 dark:text-white" />
   </a>
+  <h1 class="mb-2 text-2xl font-extrabold text-gray-900 dark:text-white"><%= gettext("Fleet Management and Tracking System") %></h1>
+  <div class="mb-6 h-1 w-16 rounded bg-red-600"></div>
   <!-- Card -->
   <div class="justify-center items-center w-full bg-white rounded-lg shadow lg:flex md:mt-0 lg:max-w-screen-lg 2xl:max:max-w-screen-lg xl:p-0 dark:bg-gray-800">
     <div class="hidden w-2/3 lg:flex">
       <img
         class="rounded-l-lg object-cover h-9/12"
-        src="https://images.unsplash.com/photo-1591419478162-a4dd21b7ec0a?ixlib=rb-4.0.3"
-        alt="login image"
+        src="/images/fleet-hero.jpg"
+        alt="Saudi Sicli fleet"
       />
     </div>
     <div class="p-6 space-y-8 w-full sm:p-8 lg:p-16 lg:py-0">
       <h2 class="text-2xl font-bold text-gray-900 lg:text-3xl dark:text-white">
-        Sign in to platform
+        <%= gettext("Sign in to platform") %>
       </h2>
       <.simple_form
         for={@form}
@@ -34,7 +35,7 @@
             type="email"
             placeholder="name@company.com"
             required
-            label="Email"
+            label={gettext("Email")}
             phx-debounce="1000"
           />
         </div>
@@ -44,7 +45,7 @@
             type="password"
             placeholder="••••••••"
             required
-            label="Password"
+            label={gettext("Password")}
             phx-debounce="500"
           />
         </div>
@@ -59,29 +60,28 @@
             />
           </div>
           <div class="ml-3 text-sm">
-            <label for="remember" class="font-medium text-gray-900 dark:text-white">Remember
-              me</label>
+            <label for="remember" class="font-medium text-gray-900 dark:text-white"><%= gettext("Remember me") %></label>
           </div>
           <.link
             navigate={~p"/request-password-reset"}
             class="ml-auto text-sm text-primary-700 hover:underline dark:text-primary-500"
           >
-            Forgot your password?
+            <%= gettext("Forgot your password?") %>
           </.link>
         </div>
-        <.button type="submit" phx-disable-with="Login In...">
-          Sign in to your account
+        <.button type="submit" phx-disable-with={gettext("Signing in...")}>
+          <%= gettext("Sign in to your account") %>
         </.button>
         <div
           :if={FeatureFlags.Accounts.user_registration_enabled?()}
           class="text-sm font-medium text-gray-500 dark:text-gray-400"
         >
-          Not registered?
+          <%= gettext("Not registered?") %>
           <.link
             navigate={~p"/sign-up"}
             class="text-primary-700 hover:underline dark:text-primary-500"
           >
-            Create account
+            <%= gettext("Create account") %>
           </.link>
         </div>
       </.simple_form>
