@@ -848,3 +848,24 @@ msgstr "القيمة القديمة"
 
 msgid "New value"
 msgstr "القيمة الجديدة"
+
+msgid "Send WhatsApp test message"
+msgstr "إرسال رسالة اختبار واتساب"
+
+msgid "Sending..."
+msgstr "جارٍ الإرسال..."
+
+msgid "WhatsApp test result"
+msgstr "نتيجة اختبار واتساب"
+
+msgid "WhatsApp test message sent successfully"
+msgstr "تم إرسال رسالة اختبار واتساب بنجاح"
+
+msgid "WhatsApp test message failed for some recipients; see the delivery log"
+msgstr "فشلت رسالة اختبار واتساب لبعض المستقبلين؛ راجع سجل الإرسال"
+
+msgid "Add a maintenance WhatsApp number and save before sending a test"
+msgstr "أضف رقم واتساب الصيانة واحفظ قبل إرسال الاختبار"
+
+msgid "Saudi numbers starting with 05 are converted automatically to international format (9665...). Save settings before testing."
+msgstr "الأرقام السعودية التي تبدأ بـ05 تُحوَّل تلقائيًا إلى الصيغة الدولية (9665...). احفظ الإعدادات قبل الاختبار."

@@ -90,7 +90,8 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
        settings: Fleetms.Notifications.settings(tenant(socket)),
        deliveries: Fleetms.Notifications.deliveries(tenant(socket), socket.assigns.current_user),
        email_configured?: Fleetms.Notifications.email_configured?(),
-       whatsapp_configured?: Fleetms.Notifications.whatsapp_configured?()
+       whatsapp_configured?: Fleetms.Notifications.whatsapp_configured?(),
+       test_results: nil
      )}
   end
 
@@ -104,6 +105,44 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
 
       _ ->
         {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
+    end
+  end
+
+  def handle_event("send_test_whatsapp", _, socket) do
+    if socket.assigns.admin? do
+      case Fleetms.Notifications.send_test_whatsapp(tenant(socket), socket.assigns.current_user) do
+        {:ok, results} ->
+          sent = Enum.count(results, &(&1.status == "sent"))
+
+          flash =
+            if sent == length(results),
+              do: {:info, gettext("WhatsApp test message sent successfully")},
+              else:
+                {:error,
+                 gettext("WhatsApp test message failed for some recipients; see the delivery log")}
+
+          {:noreply,
+           socket
+           |> assign(
+             test_results: results,
+             deliveries:
+               Fleetms.Notifications.deliveries(tenant(socket), socket.assigns.current_user)
+           )
+           |> put_flash(elem(flash, 0), elem(flash, 1))}
+
+        {:error, :no_recipients} ->
+          {:noreply,
+           put_flash(
+             socket,
+             :error,
+             gettext("Add a maintenance WhatsApp number and save before sending a test")
+           )}
+
+        _ ->
+          {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
+      end
+    else
+      {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
     end
   end
 
@@ -169,7 +208,28 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
             <option value="en" selected={@settings.locale == "en"}>English</option>
           </select>
         </label>
-        <button class="px-5 py-2 rounded-lg bg-red-600 text-white"><%= gettext("Save") %></button>
+        <div class="flex flex-wrap gap-3">
+          <button class="px-5 py-2 rounded-lg bg-red-600 text-white"><%= gettext("Save") %></button>
+          <button
+            type="button"
+            phx-click="send_test_whatsapp"
+            phx-disable-with={gettext("Sending...")}
+            class="px-5 py-2 rounded-lg bg-green-600 text-white"
+          >
+            <%= gettext("Send WhatsApp test message") %>
+          </button>
+        </div>
+        <p class="text-sm text-gray-500">
+          <%= gettext(
+            "Saudi numbers starting with 05 are converted automatically to international format (9665...). Save settings before testing."
+          ) %>
+        </p>
+        <div :if={@test_results} class="rounded-lg border p-3 space-y-1">
+          <p class="font-bold"><%= gettext("WhatsApp test result") %></p>
+          <p :for={r <- @test_results} class="text-sm">
+            <%= r.recipient %>: <%= r.status %> <span class="text-gray-400"><%= r.error %></span>
+          </p>
+        </div>
       </form>
       <h2 :if={@admin?} class="text-xl font-bold mt-8 mb-3"><%= gettext("Delivery log") %></h2>
       <div :if={@admin?} class="overflow-x-auto bg-white dark:bg-gray-800 rounded-xl border">

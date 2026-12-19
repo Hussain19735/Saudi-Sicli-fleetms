@@ -56,7 +56,11 @@ defmodule Fleetms.Workers.WhatsAppDeliveryWorker do
   """
   use Oban.Worker, queue: :notifications, max_attempts: 3
 
-  def perform(%Oban.Job{args: %{"tenant" => tenant, "delivery_id" => id}}) do
+  def perform(%Oban.Job{args: %{"tenant" => tenant, "delivery_id" => id}}),
+    do: perform_delivery(tenant, id)
+
+  @doc "Attempt one WhatsApp delivery now (used by the admin test button)."
+  def perform_delivery(tenant, id) do
     case Fleetms.Notifications.delivery(tenant, id) do
       nil ->
         :ok
@@ -66,6 +70,7 @@ defmodule Fleetms.Workers.WhatsAppDeliveryWorker do
 
       d ->
         s = Fleetms.Notifications.settings(tenant)
+        recipient = Fleetms.Notifications.normalize_phone(d.recipient)
 
         cond do
           not s.whatsapp_enabled ->
@@ -85,7 +90,7 @@ defmodule Fleetms.Workers.WhatsAppDeliveryWorker do
               if template not in [nil, ""] do
                 %{
                   "messaging_product" => "whatsapp",
-                  "to" => d.recipient,
+                  "to" => recipient,
                   "type" => "template",
                   "template" => %{
                     "name" => template,
@@ -103,7 +108,7 @@ defmodule Fleetms.Workers.WhatsAppDeliveryWorker do
               else
                 %{
                   "messaging_product" => "whatsapp",
-                  "to" => d.recipient,
+                  "to" => recipient,
                   "type" => "text",
                   "text" => %{"body" => "#{d.subject}\n#{d.body}"}
                 }

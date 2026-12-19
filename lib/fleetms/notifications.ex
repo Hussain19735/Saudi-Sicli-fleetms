@@ -495,9 +495,11 @@ defmodule Fleetms.Notifications do
         |> Enum.reject(&blank?/1)
         |> Enum.uniq()
 
-      for n <- numbers,
-          do:
-            enqueue_delivery(tenant, "whatsapp", event, normalize_phone(n), subject, body, dedupe)
+      numbers
+      |> Enum.map(&normalize_phone/1)
+      |> Enum.reject(&blank?/1)
+      |> Enum.uniq()
+      |> Enum.each(&enqueue_delivery(tenant, "whatsapp", event, &1, subject, body, dedupe))
     end
 
     :ok
@@ -507,7 +509,7 @@ defmodule Fleetms.Notifications do
       :error
   end
 
-  defp enqueue_delivery(tenant, channel, event, recipient, subject, body, dedupe) do
+  defp enqueue_delivery(tenant, channel, event, recipient, subject, body, dedupe, queue? \\ true) do
     key = dedupe && "#{channel}:#{dedupe}:#{recipient}"
 
     rows =
@@ -527,11 +529,89 @@ defmodule Fleetms.Notifications do
             do: Fleetms.Workers.EmailDeliveryWorker,
             else: Fleetms.Workers.WhatsAppDeliveryWorker
 
-        %{tenant: tenant, delivery_id: id} |> worker.new() |> Oban.insert()
+        if queue?, do: %{tenant: tenant, delivery_id: id} |> worker.new() |> Oban.insert()
+        {:ok, id}
 
       _ ->
         :ok
     end
+  end
+
+  @doc """
+  Admin-only WhatsApp test: queues and immediately attempts one delivery to
+  each configured maintenance recipient, returning per-recipient results so
+  the settings page can show success/failure (also recorded in delivery log).
+  """
+  def send_test_whatsapp(tenant, actor) do
+    cond do
+      not Roles.company_admin?(actor && actor.roles) ->
+        {:error, :forbidden}
+
+      true ->
+        s = settings(tenant)
+
+        recipients =
+          s.whatsapp_maintenance_numbers
+          |> split()
+          |> Enum.map(&normalize_phone/1)
+          |> Enum.reject(&blank?/1)
+          |> Enum.uniq()
+
+        if recipients == [] do
+          {:error, :no_recipients}
+        else
+          ar? = s.locale != "en"
+          subject = if ar?, do: "رسالة اختبار واتساب", else: "WhatsApp test message"
+
+          body =
+            if ar?,
+              do:
+                "هذه رسالة اختبار من نظام إدارة أسطول سيكلي السعودية. إذا وصلتك، فإشعارات واتساب تعمل.",
+              else:
+                "This is a test message from the Saudi Sicli fleet system. If you received it, WhatsApp notifications are working."
+
+          results =
+            Enum.map(recipients, fn recipient ->
+              case enqueue_delivery(
+                     tenant,
+                     "whatsapp",
+                     "whatsapp_test",
+                     recipient,
+                     subject,
+                     body,
+                     nil,
+                     false
+                   ) do
+                {:ok, id} ->
+                  Fleetms.Workers.WhatsAppDeliveryWorker.perform_delivery(tenant, id)
+                  d = delivery(tenant, id)
+                  %{recipient: recipient, status: d && d.status, error: nil}
+
+                _ ->
+                  %{recipient: recipient, status: "failed", error: "queue_failed"}
+              end
+            end)
+
+          # Attach stored error detail for failures.
+          errors =
+            deliveries(tenant, actor, 20)
+            |> Enum.filter(&(&1.event_type == "whatsapp_test"))
+            |> Map.new(&{&1.recipient, &1.error})
+
+          results = Enum.map(results, &Map.put(&1, :error, errors[&1.recipient]))
+
+          audit(tenant, actor, "whatsapp_test_sent", "settings", "1", nil, %{
+            "recipients" => recipients,
+            "statuses" => Enum.map(results, & &1.status)
+          })
+
+          {:ok, results}
+        end
+    end
+  rescue
+    e ->
+      Logger.warning("send_test_whatsapp failed: #{Exception.message(e)}")
+      {:error, :failed}
   end
 
   def delivery(tenant, id) do
@@ -649,5 +729,25 @@ defmodule Fleetms.Notifications do
     end
   end
 
-  defp normalize_phone(n), do: n |> to_string() |> String.replace(~r/[^\d]/, "")
+  @doc """
+  Normalize a phone number for the WhatsApp Cloud API (digits, country code,
+  no plus). Saudi local mobiles (05xxxxxxxx, 5xxxxxxxx) become 9665xxxxxxxx;
+  +966 / 00966 / 9660xxxxxxxx are cleaned; other international numbers are
+  preserved as digits.
+  """
+  def normalize_phone(n) do
+    digits =
+      n
+      |> to_string()
+      |> String.replace(~r/[٠-٩]/u, fn <<c::utf8>> -> Integer.to_string(c - 0x660) end)
+      |> String.replace(~r/[^\d]/, "")
+
+    cond do
+      String.starts_with?(digits, "00") -> String.slice(digits, 2..-1//1)
+      Regex.match?(~r/^9660\d{9}$/, digits) -> "966" <> String.slice(digits, 4..-1//1)
+      Regex.match?(~r/^05\d{8}$/, digits) -> "966" <> String.slice(digits, 1..-1//1)
+      Regex.match?(~r/^5\d{8}$/, digits) -> "966" <> digits
+      true -> digits
+    end
+  end
 end
