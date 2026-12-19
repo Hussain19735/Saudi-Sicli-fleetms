@@ -23,7 +23,11 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
        import_result: nil,
        form_values: %{},
        import_preview: nil,
-       company_admin?: false
+       company_admin?: false,
+       show_cleanup_modal: false,
+       cleanup_preview: nil,
+       cleanup_result: nil,
+       pending_delete: nil
      )
      |> allow_upload(:import_file,
        accept: ~w(.csv .xlsx),
@@ -108,7 +112,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
               {:noreply,
                socket
-               |> assign(editing: nil)
+               |> assign(editing: nil, pending_delete: nil)
                |> load()
                |> put_flash(:info, gettext("Vehicle deleted"))}
 
@@ -118,6 +122,75 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
       end
     else
       {:noreply, put_flash(socket, :error, gettext("Only Company Admin can delete vehicles"))}
+    end
+  end
+
+  def handle_event("request_delete", %{"id" => id}, socket) do
+    if socket.assigns.company_admin? do
+      {:noreply,
+       assign(socket, pending_delete: Enum.find(socket.assigns.vehicles, &(&1.id == id)))}
+    else
+      {:noreply, put_flash(socket, :error, gettext("Only Company Admin can delete vehicles"))}
+    end
+  end
+
+  def handle_event("cancel_delete", _, socket),
+    do: {:noreply, assign(socket, pending_delete: nil)}
+
+  def handle_event("open_cleanup", _, socket) do
+    %{tenant: tenant, current_user: actor} = socket.assigns
+
+    if Fleetms.Accounts.Roles.company_admin?(actor && actor.roles) do
+      plan =
+        Vehicle
+        |> Ash.read!(tenant: tenant, actor: actor)
+        |> Fleetms.VehicleCleanup.plan()
+
+      preview = %{
+        duplicates: length(plan.duplicate_extras),
+        vehicle_records: length(plan.vehicle_records)
+      }
+
+      {:noreply,
+       assign(socket, show_cleanup_modal: true, cleanup_preview: preview, cleanup_result: nil)}
+    else
+      {:noreply, put_flash(socket, :error, gettext("Only Company Admin can delete vehicles"))}
+    end
+  end
+
+  def handle_event("cancel_cleanup", _, socket),
+    do: {:noreply, assign(socket, show_cleanup_modal: false, cleanup_preview: nil)}
+
+  def handle_event("confirm_cleanup", _, socket) do
+    %{tenant: tenant, current_user: actor} = socket.assigns
+
+    case Fleetms.VehicleCleanup.cleanup(tenant, actor) do
+      {:ok, summary} ->
+        {:noreply,
+         socket
+         |> assign(
+           show_cleanup_modal: false,
+           cleanup_preview: nil,
+           cleanup_result: summary,
+           editing: nil,
+           pending_delete: nil
+         )
+         |> load()
+         |> put_flash(
+           :info,
+           gettext(
+             "Cleanup finished: %{total} deleted (%{duplicates} duplicates, %{vehicles} Vehicle records)",
+             total: summary.total_deleted,
+             duplicates: summary.duplicates_deleted,
+             vehicles: summary.vehicle_records_deleted
+           )
+         )}
+
+      {:error, :forbidden} ->
+        {:noreply,
+         socket
+         |> assign(show_cleanup_modal: false)
+         |> put_flash(:error, gettext("Only Company Admin can delete vehicles"))}
     end
   end
 

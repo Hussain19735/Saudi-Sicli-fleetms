@@ -1,7 +1,22 @@
 <div class="px-4 pt-6 space-y-6">
-  <h1 class="text-2xl font-bold dark:text-white">
-    <span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Vehicle Register") %>
-  </h1>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold dark:text-white">
+      <span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Vehicle Register") %>
+    </h1>
+    <button :if={@company_admin?} type="button" phx-click="open_cleanup" class="bg-red-700 hover:bg-red-800 text-white font-bold px-4 py-2.5 rounded-lg">
+      <%= gettext("Clean duplicates and Vehicle") %>
+    </button>
+  </div>
+
+  <div :if={@cleanup_result} class="rounded-xl border border-green-300 bg-green-50 dark:bg-gray-800 dark:border-green-800 px-4 py-3 text-sm dark:text-gray-100">
+    <p class="font-bold"><%= gettext("Cleanup result") %></p>
+    <p>
+      <%= gettext("Duplicates deleted") %>: <%= @cleanup_result.duplicates_deleted %> ·
+      <%= gettext("Vehicle records deleted") %>: <%= @cleanup_result.vehicle_records_deleted %> ·
+      <%= gettext("Total deleted") %>: <%= @cleanup_result.total_deleted %>
+    </p>
+    <%= for e <- @cleanup_result.errors do %><p class="text-red-700 dark:text-red-300"><%= e %></p><% end %>
+  </div>
 
   <form phx-change="filter" class="grid grid-cols-2 lg:grid-cols-5 gap-3">
     <input name="q" value={@filters["q"]} placeholder={gettext("Search vehicle / plate...")} class="col-span-2 lg:col-span-1 rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
@@ -60,7 +75,7 @@
             <td class="px-3 py-3"><span class="px-2 py-1 rounded-full text-xs bg-red-50 text-red-700"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(v.status || "Active")) %></span></td>
             <td class="px-3 py-3 whitespace-nowrap">
               <button phx-click="edit" phx-value-id={v.id} class="text-red-600 font-medium"><%= gettext("Edit") %></button>
-              <button :if={@company_admin?} phx-click="delete" phx-value-id={v.id} data-confirm={gettext("Delete this vehicle permanently?")} class="ms-3 text-red-700 font-medium"><%= gettext("Delete") %></button>
+              <button :if={@company_admin?} type="button" phx-click="request_delete" phx-value-id={v.id} class="ms-3 text-red-700 font-medium"><%= gettext("Delete") %></button>
             </td>
           </tr>
         <% end %>
@@ -152,6 +167,37 @@
         <%= for e <- @import_result.errors do %>
           <div class="text-red-600"><%= if is_map(e), do: "#{gettext("Row")} #{e.line}: #{e.message}", else: e %></div>
         <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div :if={@show_cleanup_modal} class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 shadow-xl p-6 space-y-4">
+      <h2 class="text-lg font-bold dark:text-white"><%= gettext("Clean duplicates and Vehicle") %></h2>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <%= gettext("Extra copies of the same plate will be deleted, keeping the most complete and earliest record. Records named Vehicle with no plate and no manufacturer will also be deleted. This cannot be undone.") %>
+      </p>
+      <div :if={@cleanup_preview} class="rounded-lg bg-gray-50 dark:bg-gray-700 px-4 py-3 text-sm dark:text-gray-100">
+        <p><%= gettext("Duplicate copies to delete") %>: <strong><%= @cleanup_preview.duplicates %></strong></p>
+        <p><%= gettext("Vehicle records to delete") %>: <strong><%= @cleanup_preview.vehicle_records %></strong></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" phx-click="cancel_cleanup" class="px-4 py-2.5 rounded-lg border dark:text-white"><%= gettext("Cancel") %></button>
+        <button type="button" phx-click="confirm_cleanup" phx-disable-with={gettext("Cleaning...")} class="bg-red-700 hover:bg-red-800 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Confirm cleanup") %></button>
+      </div>
+    </div>
+  </div>
+
+  <div :if={@pending_delete} class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 shadow-xl p-6 space-y-4">
+      <h2 class="text-lg font-bold dark:text-white"><%= gettext("Delete") %></h2>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        <%= gettext("Delete this vehicle permanently?") %>
+        <strong><%= @pending_delete.vehicle_number || @pending_delete.name %> — <%= @pending_delete.license_plate %></strong>
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" phx-click="cancel_delete" class="px-4 py-2.5 rounded-lg border dark:text-white"><%= gettext("Cancel") %></button>
+        <button type="button" phx-click="delete" phx-value-id={@pending_delete.id} phx-disable-with={gettext("Deleting...")} class="bg-red-700 hover:bg-red-800 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Delete") %></button>
       </div>
     </div>
   </div>

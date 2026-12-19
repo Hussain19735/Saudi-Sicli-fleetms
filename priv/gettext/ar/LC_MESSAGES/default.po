@@ -879,3 +879,39 @@ msgstr "المركبة غير موجودة"
 
 msgid "Only Company Admin can delete vehicles"
 msgstr "حذف المركبات متاح لمدير الشركة فقط"
+
+msgid "Clean duplicates and Vehicle"
+msgstr "تنظيف المكرر وVehicle"
+
+msgid "Cleanup result"
+msgstr "نتيجة التنظيف"
+
+msgid "Duplicates deleted"
+msgstr "المكرر المحذوف"
+
+msgid "Vehicle records deleted"
+msgstr "سجلات Vehicle المحذوفة"
+
+msgid "Total deleted"
+msgstr "إجمالي المحذوف"
+
+msgid "Extra copies of the same plate will be deleted, keeping the most complete and earliest record. Records named Vehicle with no plate and no manufacturer will also be deleted. This cannot be undone."
+msgstr "ستُحذف النسخ الإضافية من نفس اللوحة مع إبقاء السجل الأكمل والأقدم. وستُحذف أيضًا السجلات باسم Vehicle دون لوحة ودون شركة مصنعة. لا يمكن التراجع عن هذا الإجراء."
+
+msgid "Duplicate copies to delete"
+msgstr "نسخ مكررة ستُحذف"
+
+msgid "Vehicle records to delete"
+msgstr "سجلات Vehicle ستُحذف"
+
+msgid "Confirm cleanup"
+msgstr "تأكيد التنظيف"
+
+msgid "Cleaning..."
+msgstr "جارٍ التنظيف..."
+
+msgid "Deleting..."
+msgstr "جارٍ الحذف..."
+
+msgid "Cleanup finished: %{total} deleted (%{duplicates} duplicates, %{vehicles} Vehicle records)"
+msgstr "انتهى التنظيف: حُذف %{total} (%{duplicates} مكرر، %{vehicles} سجل Vehicle)"
