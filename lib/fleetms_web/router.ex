@@ -68,6 +68,7 @@ defmodule FleetmsWeb.Router do
       get "/reports/export.csv", ReportExportController, :export
       get "/reports/export.pdf", ReportExportController, :pdf
       get "/vehicles/import-template.csv", ReportExportController, :template
+      get "/breakdowns/import-template.csv", ReportExportController, :breakdown_template
       live "/fleet-vehicles/:id/history", FleetOpsLive.VehicleHistory, :index
       live "/vehicles", VehicleLive.List, :index
       live "/vehicles/filter_form", VehicleLive.List, :filter_form

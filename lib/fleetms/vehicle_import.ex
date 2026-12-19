@@ -14,20 +14,34 @@ defmodule Fleetms.VehicleImport do
 
   def template_csv do
     Fleetms.Reports.to_csv(@template_headers, [
-      ["V-001", "ABC 1234", "Toyota", "Hilux", "2022", "85000", "Jeddah Branch", "جدة",
-       "001", "", "2027-01-31", "2027-02-28", "2027-03-31", "Active"]
+      [
+        "V-001",
+        "ABC 1234",
+        "Toyota",
+        "Hilux",
+        "2022",
+        "85000",
+        "Jeddah Branch",
+        "جدة",
+        "001",
+        "",
+        "2027-01-31",
+        "2027-02-28",
+        "2027-03-31",
+        "Active"
+      ]
     ])
   end
 
   @doc "Parse file content into list of row maps (header => value). {:ok, rows} | {:error, msg}"
-  def parse(filename, content) do
+  def parse(filename, content, header_fun \\ &normalize_header/1) do
     cond do
-      String.ends_with?(String.downcase(filename), ".xlsx") -> parse_xlsx(content)
-      true -> parse_csv(content)
+      String.ends_with?(String.downcase(filename), ".xlsx") -> parse_xlsx(content, header_fun)
+      true -> parse_csv(content, header_fun)
     end
   end
 
-  def parse_csv(content) do
+  def parse_csv(content, header_fun \\ &normalize_header/1) do
     content = String.trim_leading(content, "\uFEFF")
 
     rows =
@@ -35,18 +49,18 @@ defmodule Fleetms.VehicleImport do
       |> NimbleCSV.RFC4180.parse_string(skip_headers: false)
       |> Enum.reject(&(&1 == [] or &1 == [""]))
 
-    rows_to_maps(rows)
+    rows_to_maps(rows, header_fun)
   rescue
     _ -> {:error, "Could not read the CSV file"}
   end
 
-  def parse_xlsx(content) do
+  def parse_xlsx(content, header_fun \\ &normalize_header/1) do
     with {:ok, files} <- :zip.unzip(content, [:memory]),
          files = Map.new(files, fn {name, data} -> {to_string(name), data} end),
          sheet when is_binary(sheet) <- first_sheet(files) do
       shared = shared_strings(files["xl/sharedStrings.xml"])
       rows = sheet_rows(sheet, shared)
-      rows_to_maps(rows)
+      rows_to_maps(rows, header_fun)
     else
       _ -> {:error, "Could not read the Excel file"}
     end
@@ -115,6 +129,12 @@ defmodule Fleetms.VehicleImport do
   end
 
   defp xml_unescape(s) do
+    s =
+      Regex.replace(~r/&#x([0-9a-fA-F]+);|&#(\d+);/, s, fn
+        _, hex, "" -> <<String.to_integer(hex, 16)::utf8>>
+        _, "", dec -> <<String.to_integer(dec)::utf8>>
+      end)
+
     s
     |> String.replace("&lt;", "<")
     |> String.replace("&gt;", ">")
@@ -123,11 +143,11 @@ defmodule Fleetms.VehicleImport do
     |> String.replace("&amp;", "&")
   end
 
-  defp rows_to_maps([]), do: {:error, "The file is empty"}
-  defp rows_to_maps([_header]), do: {:error, "The file has no data rows"}
+  defp rows_to_maps([], _header_fun), do: {:error, "The file is empty"}
+  defp rows_to_maps([_header], _header_fun), do: {:error, "The file has no data rows"}
 
-  defp rows_to_maps([header | rows]) do
-    headers = Enum.map(header, &normalize_header/1)
+  defp rows_to_maps([header | rows], header_fun) do
+    headers = Enum.map(header, header_fun)
 
     maps =
       rows
@@ -203,7 +223,9 @@ defmodule Fleetms.VehicleImport do
     driver = find_by(lookups.drivers, row[:driver], [:name, :employee_number])
 
     %{
-      "name" => blank_nil(row[:name]) || blank_nil(row[:vehicle_number]) || blank_nil(row[:license_plate]) || "Vehicle",
+      "name" =>
+        blank_nil(row[:name]) || blank_nil(row[:vehicle_number]) || blank_nil(row[:license_plate]) ||
+          "Vehicle",
       "vehicle_number" => blank_nil(row[:vehicle_number]),
       "license_plate" => blank_nil(row[:license_plate]),
       "manufacturer" => blank_nil(row[:manufacturer]),
@@ -236,6 +258,7 @@ defmodule Fleetms.VehicleImport do
   defp blank_nil(v), do: to_string(v) |> String.trim()
 
   defp parse_int(nil), do: nil
+
   defp parse_int(v) do
     case Float.parse(to_string(v)) do
       {n, _} -> trunc(n)
@@ -244,7 +267,15 @@ defmodule Fleetms.VehicleImport do
   end
 
   defp parse_decimal(nil), do: nil
-  defp parse_decimal(v), do: case(Decimal.parse(to_string(v)), do: ({d, _} -> d; _ -> nil))
+
+  defp parse_decimal(v),
+    do:
+      case(Decimal.parse(to_string(v)),
+        do: (
+          {d, _} -> d
+          _ -> nil
+        )
+      )
 
   # Accept ISO dates and Excel serial dates.
   defp parse_date(nil), do: nil

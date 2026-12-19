@@ -53,7 +53,11 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   @impl true
   def mount(_params, _session, socket) do
     kind = socket.assigns.live_action
-    {:ok, socket |> assign(kind: kind, active_link: kind, editing: nil, search: "", form_values: %{}) |> load()}
+
+    {:ok,
+     socket
+     |> assign(kind: kind, active_link: kind, editing: nil, search: "", form_values: %{})
+     |> load()}
   end
 
   defp load(socket) do
@@ -63,7 +67,8 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
     records =
       cfg.resource
-      |> Ash.Query.limit(500) |> Ash.read!(opts)
+      |> Ash.Query.limit(500)
+      |> Ash.read!(opts)
       |> Ash.load!([:city, :project, :vehicle] |> Enum.filter(&(&1 in loadable(kind))), opts)
 
     socket
@@ -94,7 +99,8 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     {:noreply, assign(socket, editing: record, form_values: %{})}
   end
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil, form_values: %{})}
+  def handle_event("cancel", _, socket),
+    do: {:noreply, assign(socket, editing: nil, form_values: %{})}
 
   def handle_event("save", %{"record" => params}, socket) do
     %{tenant: tenant, current_user: actor, kind: kind, editing: editing} = socket.assigns
@@ -115,10 +121,16 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     case result do
       {:ok, _} ->
         {:noreply,
-         socket |> assign(editing: nil, form_values: %{}) |> load() |> put_flash(:info, gettext("Saved successfully"))}
+         socket
+         |> assign(editing: nil, form_values: %{})
+         |> load()
+         |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, error} ->
-        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
+        {:noreply,
+         socket
+         |> assign(form_values: params)
+         |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
     end
   end
 
@@ -141,8 +153,6 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
   end
 
-
-
   def filtered(records, ""), do: records
 
   def filtered(records, q) do
@@ -160,7 +170,9 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   def cell(record, :project), do: record.project && record.project.name
 
   def cell(record, :vehicle),
-    do: record.vehicle && (record.vehicle.vehicle_number || record.vehicle.license_plate || record.vehicle.name)
+    do:
+      record.vehicle &&
+        (record.vehicle.vehicle_number || record.vehicle.license_plate || record.vehicle.name)
 
   def cell(record, field), do: Map.get(record, field)
 

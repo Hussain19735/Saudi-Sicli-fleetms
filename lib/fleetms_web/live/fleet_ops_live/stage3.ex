@@ -51,12 +51,19 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
        editing: nil,
        filters: %{"q" => "", "status" => ""},
        form_params: %{},
-       form_errors: []
+       form_errors: [],
+       import_preview: nil,
+       import_result: nil
      )
      |> allow_upload(:photos,
        accept: ~w(.jpg .jpeg .png .webp),
        max_entries: 5,
        max_file_size: 8_000_000
+     )
+     |> allow_upload(:import_file,
+       accept: ~w(.csv .xlsx),
+       max_entries: 1,
+       max_file_size: 10_000_000
      )
      |> load()}
   end
@@ -71,7 +78,8 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
       cities: safe_read(City, o),
       drivers: safe_read(Driver, o),
       workshops: safe_read(Workshop, o),
-      form: to_form(%{}, as: "report")
+      form: to_form(%{}, as: "report"),
+      import_form: to_form(%{}, as: "import")
     )
   end
 
@@ -232,6 +240,57 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
     end
   end
 
+  def handle_event("validate_import", _params, socket), do: {:noreply, socket}
+
+  def handle_event("preview_import", _params, socket) do
+    result =
+      consume_uploaded_entries(socket, :import_file, fn %{path: path}, entry ->
+        {:ok, Fleetms.BreakdownImport.parse(entry.client_name, File.read!(path))}
+      end)
+      |> List.first()
+
+    case result do
+      {:ok, rows} ->
+        {:noreply,
+         socket
+         |> assign(import_preview: rows, import_result: nil)
+         |> put_flash(:info, gettext("Preview ready. Review then confirm import"))}
+
+      {:error, msg} ->
+        {:noreply, put_flash(socket, :error, msg)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Choose a CSV or Excel file first"))}
+    end
+  end
+
+  def handle_event("cancel_import", _params, socket),
+    do: {:noreply, assign(socket, import_preview: nil)}
+
+  def handle_event("confirm_import", _params, socket) do
+    %{tenant: tenant, current_user: actor, import_preview: rows} = socket.assigns
+
+    if rows do
+      lookups = %{
+        vehicles: socket.assigns.vehicles,
+        projects: socket.assigns.projects,
+        cities: socket.assigns.cities,
+        drivers: socket.assigns.drivers,
+        workshops: socket.assigns.workshops
+      }
+
+      result = Fleetms.BreakdownImport.import_rows(rows, tenant, actor, lookups)
+
+      {:noreply,
+       socket
+       |> assign(import_preview: nil, import_result: result)
+       |> load()
+       |> put_flash(:info, gettext("Import finished"))}
+    else
+      {:noreply, socket}
+    end
+  end
+
   defp blank?(v), do: v in [nil, ""]
   defp add_error(list, true, msg), do: list ++ [msg]
   defp add_error(list, false, _msg), do: list
@@ -378,7 +437,10 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(active_link: :workshops, editing: nil, search: "", form_values: %{}) |> load()}
+    {:ok,
+     socket
+     |> assign(active_link: :workshops, editing: nil, search: "", form_values: %{})
+     |> load()}
   end
 
   defp load(socket) do
@@ -421,7 +483,8 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
          |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, e} ->
-        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, error_message(e, params))}
+        {:noreply,
+         socket |> assign(form_values: params) |> put_flash(:error, error_message(e, params))}
     end
   end
 
@@ -487,7 +550,12 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(active_link: :invoices, editing: nil, form_values: %{}, filters: %{"q" => "", "status" => ""})
+     |> assign(
+       active_link: :invoices,
+       editing: nil,
+       form_values: %{},
+       filters: %{"q" => "", "status" => ""}
+     )
      |> load()}
   end
 
@@ -534,7 +602,8 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
          |> put_flash(:info, gettext("Saved successfully"))}
 
       {:error, e} ->
-        {:noreply, socket |> assign(form_values: params) |> put_flash(:error, error_message(e, params))}
+        {:noreply,
+         socket |> assign(form_values: params) |> put_flash(:error, error_message(e, params))}
     end
   end
 

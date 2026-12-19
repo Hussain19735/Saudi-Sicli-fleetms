@@ -63,15 +63,21 @@ defmodule FleetmsWeb.ReportExportController do
     end
   end
 
-  def template(conn, _params) do
+  def template(conn, _params),
+    do: send_template(conn, "vehicle", Fleetms.VehicleImport.template_csv())
+
+  def breakdown_template(conn, _params),
+    do: send_template(conn, "breakdown", Fleetms.BreakdownImport.template_csv())
+
+  defp send_template(conn, name, csv) do
     if conn.assigns[:current_user] do
       conn
       |> put_resp_content_type("text/csv; charset=utf-8")
       |> put_resp_header(
         "content-disposition",
-        ~s(attachment; filename="vehicle-import-template.csv")
+        ~s(attachment; filename="#{name}-import-template.csv")
       )
-      |> send_resp(200, Fleetms.VehicleImport.template_csv())
+      |> send_resp(200, csv)
     else
       redirect(conn, to: "/sign-in")
     end

@@ -752,3 +752,21 @@ msgstr "تنزيل PDF"
 
 msgid "Print"
 msgstr "طباعة"
+
+msgid "Import Breakdown Reports (Excel/CSV)"
+msgstr "استيراد بلاغات الأعطال (Excel/CSV)"
+
+msgid "Upload an Excel (.xlsx) or CSV file with many breakdown reports. You will preview before importing."
+msgstr "ارفع ملف Excel (.xlsx) أو CSV فيه بلاغات أعطال كثيرة، وستعاينه قبل الاستيراد."
+
+msgid "reports ready to import"
+msgstr "بلاغ جاهز للاستيراد"
+
+msgid "Vehicle %{vehicle} was not found. Check the vehicle number or plate"
+msgstr "المركبة %{vehicle} غير موجودة. تحقق من رقم المركبة أو اللوحة"
+
+msgid "%{name} was not found and was skipped"
+msgstr "%{name} غير موجود وتم تخطيه"
+
+msgid "Report imported as New; status, dates and cost need Maintenance or Admin"
+msgstr "استُورد البلاغ كجديد؛ الحالة والتواريخ والتكلفة تحتاج الصيانة أو الأدمن"
