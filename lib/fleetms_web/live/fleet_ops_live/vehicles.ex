@@ -314,7 +314,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   defp clean(params, socket) do
     allowed =
       ~w(name vehicle_number license_plate manufacturer model_code year mileage branch status
-         insurance_expiry_date registration_expiry_date inspection_expiry_date project_id city_id driver_id type project_name project_number project_manager_name project_manager_mobile)
+         insurance_expiry_date registration_expiry_date inspection_expiry_date project_id city_id driver_id type project_name project_number project_manager_name project_manager_mobile owner_source notes)
 
     params
     |> Map.take(allowed)
@@ -427,6 +427,21 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
       h in ["name", "vehicle_name", "vehicle name", "اسم المركبة", "الاسم"] ->
         :name
 
+      h in [
+        "owner",
+        "owner_source",
+        "source",
+        "rental_company",
+        "المالك",
+        "المصدر",
+        "شركة التأجير",
+        "الشركة المالكة"
+      ] ->
+        :owner_source
+
+      h in ["notes", "note", "remarks", "remark", "ملاحظات", "ملاحظة"] ->
+        :notes
+
       true ->
         :ignore
     end
@@ -466,6 +481,8 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
       "city_id" => city && city.id,
       "project_id" => project && project.id,
       "driver_id" => driver && driver.id,
+      "owner_source" => empty_nil(data[:owner_source]),
+      "notes" => empty_nil(data[:notes]),
       "type" => if(socket.assigns.fire_trucks?, do: "Fire Truck", else: "Pickup Truck")
     }
     |> Map.reject(fn {_k, v} -> is_nil(v) end)
@@ -535,6 +552,8 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
               v.project_number,
               v.project_manager_name,
               v.project_manager_mobile,
+              v.owner_source,
+              v.notes,
               v.driver && v.driver.name,
               v.project && v.project.name,
               v.project && v.project.project_code
@@ -546,9 +565,23 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
         match_filter(filters["status"], v.status) and
         match_filter(filters["project_id"], v.project_id) and
         match_filter(filters["city_id"], v.city_id) and
-        match_filter(filters["driver_id"], v.driver_id)
+        match_filter(filters["driver_id"], v.driver_id) and
+        match_owner(filters["owner_source"], v)
     end)
   end
+
+  def key_company?(v) do
+    text = String.downcase(to_string(v.owner_source || "") <> " " <> to_string(v.notes || ""))
+
+    String.contains?(text, "المفتاح") or String.contains?(text, "key company") or
+      String.contains?(text, "key rent")
+  end
+
+  defp match_owner(nil, _), do: true
+  defp match_owner("", _), do: true
+  defp match_owner("key_company", v), do: key_company?(v)
+  defp match_owner("other", v), do: not key_company?(v)
+  defp match_owner(want, v), do: to_string(v.owner_source || "") == want
 
   defp match_filter(nil, _), do: true
   defp match_filter("", _), do: true

@@ -948,3 +948,16 @@ msgstr "جوال مدير المشروع"
 
 msgid "Vehicle Name / Type"
 msgstr "اسم / نوع المركبة"
+
+msgid "All owners / sources"
+msgstr "كل الملاك / المصادر"
+
+msgid "Key Company - Rented"
+msgstr "شركة المفتاح - سيارة مستأجرة"
+
+msgid "Other vehicles"
+msgstr "مركبات أخرى"
+
+msgid "Owner / Source"
+msgstr "المالك / المصدر"
+

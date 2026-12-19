@@ -10,7 +10,7 @@ defmodule Fleetms.VehicleImport do
 
   @template_headers ~w(vehicle_number license_plate manufacturer model year mileage branch
                        city project project_name project_number project_manager_name project_manager_mobile driver insurance_expiry registration_expiry
-                       inspection_expiry status)
+                       inspection_expiry status owner_source notes)
 
   def template_csv do
     Fleetms.Reports.to_csv(@template_headers, [
@@ -32,7 +32,9 @@ defmodule Fleetms.VehicleImport do
         "2027-01-31",
         "2027-02-28",
         "2027-03-31",
-        "Active"
+        "Active",
+        "شركة المفتاح - سيارة مستأجرة",
+        "سيارة مستأجرة من شركة المفتاح"
       ]
     ])
   end
@@ -240,6 +242,21 @@ defmodule Fleetms.VehicleImport do
       h in ["vehicle_type", "type", "نوع المركبة"] ->
         :vehicle_type
 
+      h in [
+        "owner",
+        "owner_source",
+        "source",
+        "rental_company",
+        "المالك",
+        "المصدر",
+        "شركة التأجير",
+        "الشركة المالكة"
+      ] ->
+        :owner_source
+
+      h in ["notes", "note", "remarks", "remark", "ملاحظات", "ملاحظة"] ->
+        :notes
+
       true ->
         :ignore
     end
@@ -310,6 +327,8 @@ defmodule Fleetms.VehicleImport do
       "city_id" => city && city.id,
       "project_id" => project && project.id,
       "driver_id" => driver && driver.id,
+      "owner_source" => blank_nil(row[:owner_source]),
+      "notes" => blank_nil(row[:notes]),
       "type" => blank_nil(row[:type]) || "Pickup Truck"
     }
     |> Map.reject(fn {_k, v} -> is_nil(v) end)

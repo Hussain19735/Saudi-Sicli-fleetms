@@ -182,6 +182,18 @@ defmodule Fleetms.VehicleManagement.Vehicle do
       constraints max_length: 50
     end
 
+    attribute :owner_source, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 200
+    end
+
+    attribute :notes, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 1000
+    end
+
     create_timestamp :created_at
     update_timestamp :updated_at
   end
