@@ -61,6 +61,7 @@ defmodule FleetmsWeb.Router do
       ] do
       live "/dashboard", DashboardLive, :index
       live "/fleet-vehicles", FleetOpsLive.Vehicles, :index
+      live "/fire-trucks", FleetOpsLive.Vehicles, :fire_trucks
       live "/drivers", FleetOpsLive.Index, :drivers
       live "/projects", FleetOpsLive.Index, :projects
       live "/cities", FleetOpsLive.Index, :cities

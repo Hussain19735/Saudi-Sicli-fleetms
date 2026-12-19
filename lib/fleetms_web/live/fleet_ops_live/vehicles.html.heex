@@ -1,9 +1,9 @@
 <div class="px-4 pt-6 space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-bold dark:text-white">
-      <span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= gettext("Vehicle Register") %>
+      <span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= if @fire_trucks?, do: gettext("Fire Trucks"), else: gettext("Vehicle Register") %>
     </h1>
-    <button :if={@company_admin?} type="button" phx-click="open_cleanup" class="bg-red-700 hover:bg-red-800 text-white font-bold px-4 py-2.5 rounded-lg">
+    <button :if={@company_admin? and not @fire_trucks?} type="button" phx-click="open_cleanup" class="bg-red-700 hover:bg-red-800 text-white font-bold px-4 py-2.5 rounded-lg">
       <%= gettext("Clean duplicates and Vehicle") %>
     </button>
   </div>
@@ -51,6 +51,9 @@
           <th class="px-3 py-3 text-start"><%= gettext("Project") %></th>
           <th class="px-3 py-3 text-start"><%= gettext("City") %></th>
           <th class="px-3 py-3 text-start"><%= gettext("Driver") %></th>
+          <th :if={@fire_trucks?} class="px-3 py-3 text-start"><%= gettext("Project Name") %></th>
+          <th :if={@fire_trucks?} class="px-3 py-3 text-start"><%= gettext("Project Number") %></th>
+          <th :if={@fire_trucks?} class="px-3 py-3 text-start"><%= gettext("Project Manager Mobile") %></th>
           <th class="px-3 py-3 text-start"><%= gettext("Odometer KM") %></th>
           <th class="px-3 py-3 text-start"><%= gettext("Insurance Expiry") %></th>
           <th class="px-3 py-3 text-start"><%= gettext("Registration Expiry") %></th>
@@ -68,6 +71,9 @@
             <td class="px-3 py-3"><%= v.project && v.project.name %></td>
             <td class="px-3 py-3"><%= v.city && v.city.name_ar %></td>
             <td class="px-3 py-3"><%= v.driver && v.driver.name %></td>
+            <td :if={@fire_trucks?} class="px-3 py-3"><%= v.project_name || (v.project && v.project.name) %></td>
+            <td :if={@fire_trucks?} class="px-3 py-3"><%= v.project_number || (v.project && v.project.project_code) %></td>
+            <td :if={@fire_trucks?} class="px-3 py-3"><%= v.project_manager_mobile || (v.project && v.project.mobile) %></td>
             <td class="px-3 py-3"><%= v.mileage %></td>
             <%= for date <- [v.insurance_expiry_date, v.registration_expiry_date, v.inspection_expiry_date] do %>
               <% {text, cls} = FleetmsWeb.FleetOpsLive.Vehicles.expiry_badge(date) %>
@@ -80,14 +86,14 @@
             </td>
           </tr>
         <% end %>
-        <tr :if={@vehicles == []}><td colspan="12" class="px-4 py-8 text-center text-gray-500"><%= gettext("No vehicles yet") %></td></tr>
+        <tr :if={@vehicles == []}><td colspan="12" class="px-4 py-8 text-center text-gray-500"><%= if(@fire_trucks?, do: gettext("No fire trucks yet"), else: gettext("No vehicles yet")) %></td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="grid lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl shadow p-4 md:p-6">
-      <h2 class="font-bold mb-4 dark:text-white"><%= if @editing, do: gettext("Edit Vehicle"), else: gettext("Add Vehicle") %></h2>
+      <h2 class="font-bold mb-4 dark:text-white"><%= cond do @editing and @fire_trucks? -> gettext("Edit Fire Truck"); @editing -> gettext("Edit Vehicle"); @fire_trucks? -> gettext("Add Fire Truck"); true -> gettext("Add Vehicle") end %></h2>
       <.form for={@form} phx-submit="save" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <%= for {field, label, type} <- [
           {:vehicle_number, "Vehicle Number", "text"}, {:license_plate, "Plate Number", "text"},
@@ -102,6 +108,14 @@
             <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= Gettext.gettext(FleetmsWeb.Gettext, label) %></label>
             <input type={type} name={"vehicle[#{field}]"} value={FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
           </div>
+        <% end %>
+        <%= if @fire_trucks? do %>
+          <%= for {field, label} <- [{:name, "Vehicle Name / Type"}, {:project_name, "Project Name"}, {:project_number, "Project Number"}, {:project_manager_name, "Project Manager Name"}, {:project_manager_mobile, "Project Manager Mobile"}] do %>
+            <div>
+              <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= Gettext.gettext(FleetmsWeb.Gettext, label) %></label>
+              <input type="text" name={"vehicle[#{field}]"} value={FleetmsWeb.FleetOpsLive.Vehicles.val(@form_values, @editing, field)} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+            </div>
+          <% end %>
         <% end %>
         <div>
           <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= gettext("Status") %></label>
@@ -140,7 +154,7 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 md:p-6">
-      <h2 class="font-bold mb-2 dark:text-white"><%= gettext("Import Vehicles (Excel/CSV)") %></h2>
+      <h2 class="font-bold mb-2 dark:text-white"><%= if(@fire_trucks?, do: gettext("Import Fire Trucks (Excel/CSV)"), else: gettext("Import Vehicles (Excel/CSV)")) %></h2>
       <p class="text-sm text-gray-500 mb-3"><%= gettext("Upload an Excel (.xlsx) or CSV file with many vehicles. You will preview before importing.") %></p>
       <a href="/vehicles/import-template.csv" class="inline-block mb-3 text-red-600 font-medium"><%= gettext("Download import template") %></a>
       <.form for={@import_form} phx-submit="preview_import" phx-change="validate_import">

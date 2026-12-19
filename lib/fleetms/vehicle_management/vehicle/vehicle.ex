@@ -157,6 +157,31 @@ defmodule Fleetms.VehicleManagement.Vehicle do
       allow_nil? true
     end
 
+    # Fire-truck / project contact fields
+    attribute :project_name, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 200
+    end
+
+    attribute :project_number, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 100
+    end
+
+    attribute :project_manager_name, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 200
+    end
+
+    attribute :project_manager_mobile, :string do
+      public? true
+      allow_nil? true
+      constraints max_length: 50
+    end
+
     create_timestamp :created_at
     update_timestamp :updated_at
   end

@@ -17,6 +17,7 @@ defmodule Fleetms.Dashboard.KpiStats do
 
     %{
       total_vehicles: scalar(schema, "SELECT count(*) FROM vehicles"),
+      fire_trucks: scalar(schema, "SELECT count(*) FROM vehicles WHERE type='Fire Truck'"),
       active_vehicles: scalar(schema, "SELECT count(*) FROM vehicles WHERE status='Active'"),
       under_maintenance:
         scalar(schema, "SELECT count(*) FROM vehicles WHERE status='Maintenance'"),
@@ -32,22 +33,46 @@ defmodule Fleetms.Dashboard.KpiStats do
           schema,
           "SELECT count(*) FROM invoices WHERE status IN ('Pending','Under Review')"
         ),
-      new_reports: issue_list(schema, issue_filter, issue_params, "status NOT IN ('Closed','Cancelled','Resolved')"),
+      new_reports:
+        issue_list(
+          schema,
+          issue_filter,
+          issue_params,
+          "status NOT IN ('Closed','Cancelled','Resolved')"
+        ),
       high_priority:
-        issue_list(schema, issue_filter, issue_params, "priority='High' AND status NOT IN ('Closed','Cancelled','Resolved')"),
+        issue_list(
+          schema,
+          issue_filter,
+          issue_params,
+          "priority='High' AND status NOT IN ('Closed','Cancelled','Resolved')"
+        ),
       waiting_parts: issue_list(schema, issue_filter, issue_params, "status='Waiting for Parts'"),
       waiting_insurance:
         issue_list(schema, issue_filter, issue_params, "status='Waiting for Insurance Approval'"),
       ready_for_collection:
-        issue_list(schema, issue_filter, issue_params, "status IN ('Ready for Collection','Resolved')"),
+        issue_list(
+          schema,
+          issue_filter,
+          issue_params,
+          "status IN ('Ready for Collection','Resolved')"
+        ),
       expiring_registration: expiring(schema, "registration_expiry_date"),
       expiring_insurance: expiring(schema, "insurance_expiry_date"),
       expiring_inspection: expiring(schema, "inspection_expiry_date"),
       monthly_cost: monthly_cost(schema),
       reports_by_status:
-        pairs(schema, "SELECT coalesce(status,'Open'), count(*) FROM issues #{issue_filter} GROUP BY 1 ORDER BY 2 DESC", issue_params),
+        pairs(
+          schema,
+          "SELECT coalesce(status,'Open'), count(*) FROM issues #{issue_filter} GROUP BY 1 ORDER BY 2 DESC",
+          issue_params
+        ),
       reports_by_category:
-        pairs(schema, "SELECT coalesce(fault_category,'Other'), count(*) FROM issues #{issue_filter} GROUP BY 1 ORDER BY 2 DESC", issue_params),
+        pairs(
+          schema,
+          "SELECT coalesce(fault_category,'Other'), count(*) FROM issues #{issue_filter} GROUP BY 1 ORDER BY 2 DESC",
+          issue_params
+        ),
       vehicles_by_project:
         pairs(schema, """
         SELECT coalesce(p.name,'—'), count(*) FROM vehicles v
@@ -66,12 +91,26 @@ defmodule Fleetms.Dashboard.KpiStats do
 
   defp empty do
     %{
-      total_vehicles: 0, active_vehicles: 0, under_maintenance: 0, open_reports: 0,
-      total_maintenance_cost: Decimal.new(0), pending_invoices: 0, new_reports: [],
-      high_priority: [], waiting_parts: [], waiting_insurance: [],
-      ready_for_collection: [], expiring_registration: [], expiring_insurance: [],
-      expiring_inspection: [], monthly_cost: [], reports_by_status: [],
-      reports_by_category: [], vehicles_by_project: [], vehicles_by_city: [],
+      total_vehicles: 0,
+      fire_trucks: 0,
+      active_vehicles: 0,
+      under_maintenance: 0,
+      open_reports: 0,
+      total_maintenance_cost: Decimal.new(0),
+      pending_invoices: 0,
+      new_reports: [],
+      high_priority: [],
+      waiting_parts: [],
+      waiting_insurance: [],
+      ready_for_collection: [],
+      expiring_registration: [],
+      expiring_insurance: [],
+      expiring_inspection: [],
+      monthly_cost: [],
+      reports_by_status: [],
+      reports_by_category: [],
+      vehicles_by_project: [],
+      vehicles_by_city: [],
       workshop_performance: []
     }
   end
@@ -80,7 +119,12 @@ defmodule Fleetms.Dashboard.KpiStats do
   defp join_filter(filter, cond), do: "#{filter} AND #{cond}"
 
   defp query(schema, sql, params \\ []) do
-    sql = String.replace(sql, ~r/\b(vehicles|issues|invoices|projects|cities|workshops|work_orders)\b/, "\"#{schema}\".\\1")
+    sql =
+      String.replace(
+        sql,
+        ~r/\b(vehicles|issues|invoices|projects|cities|workshops|work_orders)\b/,
+        "\"#{schema}\".\\1"
+      )
 
     case Ecto.Adapters.SQL.query(Fleetms.Repo, sql, params, timeout: 10_000) do
       {:ok, %{rows: rows}} -> rows

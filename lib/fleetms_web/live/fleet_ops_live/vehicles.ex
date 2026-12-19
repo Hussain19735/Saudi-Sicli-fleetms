@@ -4,6 +4,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   and safe CSV import (paste or Excel-exported CSV).
   """
   use FleetmsWeb, :live_view
+  require Ash.Query
 
   alias Fleetms.FleetOps.{City, Driver, Project}
   alias Fleetms.VehicleManagement.Vehicle
@@ -14,10 +15,13 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
   @impl true
   def mount(_params, _session, socket) do
+    fire_trucks? = socket.assigns.live_action == :fire_trucks
+
     {:ok,
      socket
      |> assign(
-       active_link: :fleet_vehicles,
+       active_link: if(fire_trucks?, do: :fire_trucks, else: :fleet_vehicles),
+       fire_trucks?: fire_trucks?,
        editing: nil,
        filters: %{},
        import_result: nil,
@@ -44,6 +48,11 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
     vehicles =
       Vehicle
+      |> then(fn q ->
+        if socket.assigns.fire_trucks?,
+          do: Ash.Query.filter(q, type == :"Fire Truck"),
+          else: Ash.Query.filter(q, type != :"Fire Truck")
+      end)
       |> Ash.Query.limit(500)
       |> Ash.read!(opts)
       |> Ash.load!([:project, :city, :driver], opts)
@@ -179,7 +188,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
 
   def handle_event("save", %{"vehicle" => params}, socket) do
     %{tenant: tenant, current_user: actor, editing: editing} = socket.assigns
-    params = clean(params)
+    params = clean(params, socket)
 
     result =
       if editing do
@@ -243,6 +252,11 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
         drivers: socket.assigns.drivers
       }
 
+      rows =
+        if socket.assigns.fire_trucks?,
+          do: Enum.map(rows, &Map.put(&1, :type, "Fire Truck")),
+          else: rows
+
       result = Fleetms.VehicleImport.import_rows(rows, tenant, actor, lookups)
 
       {:noreply,
@@ -297,15 +311,18 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
      |> put_flash(:error, gettext("Cleanup failed: %{reason}", reason: inspect(reason)))}
   end
 
-  defp clean(params) do
+  defp clean(params, socket) do
     allowed =
       ~w(name vehicle_number license_plate manufacturer model_code year mileage branch status
-         insurance_expiry_date registration_expiry_date inspection_expiry_date project_id city_id driver_id type)
+         insurance_expiry_date registration_expiry_date inspection_expiry_date project_id city_id driver_id type project_name project_number project_manager_name project_manager_mobile)
 
     params
     |> Map.take(allowed)
     |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
-    |> Map.put_new("type", "Pickup Truck")
+    |> Map.put(
+      "type",
+      if(socket.assigns.fire_trucks?, do: "Fire Truck", else: params["type"] || "Pickup Truck")
+    )
     |> then(fn p ->
       if p["name"] in [nil, ""],
         do: Map.put(p, "name", p["vehicle_number"] || p["license_plate"] || "Vehicle"),
@@ -348,28 +365,83 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     h = h |> String.trim() |> String.downcase()
 
     cond do
-      h in ["vehicle_number", "vehicle number", "رقم المركبة"] -> :vehicle_number
-      h in ["plate", "license_plate", "plate number", "رقم اللوحة", "اللوحة"] -> :license_plate
-      h in ["manufacturer", "make", "المصنع", "الشركة المصنعة"] -> :manufacturer
-      h in ["model", "الموديل"] -> :model_code
-      h in ["year", "model year", "سنة الصنع", "الموديل سنة"] -> :year
-      h in ["odometer", "mileage", "km", "العداد", "عداد الكيلومترات"] -> :mileage
-      h in ["branch", "الفرع"] -> :branch
-      h in ["city", "المدينة"] -> :city
-      h in ["project", "project_id", "المشروع"] -> :project
-      h in ["driver", "السائق"] -> :driver
-      h in ["insurance_expiry", "insurance expiry", "انتهاء التأمين"] -> :insurance_expiry_date
-      h in ["registration_expiry", "istimara", "انتهاء الاستمارة"] -> :registration_expiry_date
-      h in ["inspection_expiry", "fahas", "انتهاء الفحص"] -> :inspection_expiry_date
-      h in ["status", "الحالة"] -> :status
-      h in ["name", "الاسم"] -> :name
-      true -> :ignore
+      h in ["vehicle_number", "vehicle number", "رقم المركبة"] ->
+        :vehicle_number
+
+      h in ["plate", "license_plate", "plate number", "رقم اللوحة", "اللوحة"] ->
+        :license_plate
+
+      h in ["manufacturer", "make", "المصنع", "الشركة المصنعة"] ->
+        :manufacturer
+
+      h in ["model", "الموديل"] ->
+        :model_code
+
+      h in ["year", "model year", "سنة الصنع", "الموديل سنة"] ->
+        :year
+
+      h in ["odometer", "mileage", "km", "العداد", "عداد الكيلومترات"] ->
+        :mileage
+
+      h in ["branch", "الفرع"] ->
+        :branch
+
+      h in ["city", "المدينة"] ->
+        :city
+
+      h in ["project_name", "اسم المشروع"] ->
+        :project_name
+
+      h in ["project_number", "project number", "رقم المشروع"] ->
+        :project_number
+
+      h in ["project_manager_name", "project manager", "اسم مدير المشروع", "مدير المشروع"] ->
+        :project_manager_name
+
+      h in [
+        "project_manager_mobile",
+        "project manager mobile",
+        "manager mobile",
+        "جوال مدير المشروع"
+      ] ->
+        :project_manager_mobile
+
+      h in ["project", "project_id", "المشروع"] ->
+        :project
+
+      h in ["driver", "السائق"] ->
+        :driver
+
+      h in ["insurance_expiry", "insurance expiry", "انتهاء التأمين"] ->
+        :insurance_expiry_date
+
+      h in ["registration_expiry", "istimara", "انتهاء الاستمارة"] ->
+        :registration_expiry_date
+
+      h in ["inspection_expiry", "fahas", "انتهاء الفحص"] ->
+        :inspection_expiry_date
+
+      h in ["status", "الحالة"] ->
+        :status
+
+      h in ["name", "vehicle_name", "vehicle name", "اسم المركبة", "الاسم"] ->
+        :name
+
+      true ->
+        :ignore
     end
   end
 
   defp csv_params(data, socket) do
     city = find_by(socket.assigns.cities, data[:city], [:name_ar, :name_en])
-    project = find_by(socket.assigns.projects, data[:project], [:project_code, :name])
+
+    project =
+      find_by(
+        socket.assigns.projects,
+        data[:project] || data[:project_number] || data[:project_name],
+        [:project_code, :name]
+      )
+
     driver = find_by(socket.assigns.drivers, data[:driver], [:name, :employee_number])
 
     %{
@@ -385,10 +457,16 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
       "insurance_expiry_date" => empty_nil(data[:insurance_expiry_date]),
       "registration_expiry_date" => empty_nil(data[:registration_expiry_date]),
       "inspection_expiry_date" => empty_nil(data[:inspection_expiry_date]),
+      "project_name" => data[:project_name] || (project && project.name),
+      "project_number" =>
+        data[:project_number] || data[:project] || (project && project.project_code),
+      "project_manager_name" =>
+        data[:project_manager_name] || (project && project.contact_person),
+      "project_manager_mobile" => data[:project_manager_mobile] || (project && project.mobile),
       "city_id" => city && city.id,
       "project_id" => project && project.id,
       "driver_id" => driver && driver.id,
-      "type" => "Pickup Truck"
+      "type" => if(socket.assigns.fire_trucks?, do: "Fire Truck", else: "Pickup Truck")
     }
     |> Map.reject(fn {_k, v} -> is_nil(v) end)
   end
@@ -446,7 +524,21 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
       matches_q =
         q == "" or
           Enum.any?(
-            [v.vehicle_number, v.license_plate, v.name, v.manufacturer, v.model_code, v.branch],
+            [
+              v.vehicle_number,
+              v.license_plate,
+              v.name,
+              v.manufacturer,
+              v.model_code,
+              v.branch,
+              v.project_name,
+              v.project_number,
+              v.project_manager_name,
+              v.project_manager_mobile,
+              v.driver && v.driver.name,
+              v.project && v.project.name,
+              v.project && v.project.project_code
+            ],
             &(is_binary(&1) and String.contains?(String.downcase(&1), q))
           )
 

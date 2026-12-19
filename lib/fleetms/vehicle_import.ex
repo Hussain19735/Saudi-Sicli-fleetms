@@ -9,7 +9,7 @@ defmodule Fleetms.VehicleImport do
   alias Fleetms.VehicleManagement.Vehicle
 
   @template_headers ~w(vehicle_number license_plate manufacturer model year mileage branch
-                       city project driver insurance_expiry registration_expiry
+                       city project project_name project_number project_manager_name project_manager_mobile driver insurance_expiry registration_expiry
                        inspection_expiry status)
 
   def template_csv do
@@ -24,6 +24,10 @@ defmodule Fleetms.VehicleImport do
         "Jeddah Branch",
         "جدة",
         "001",
+        "Fire Station Project",
+        "001",
+        "Project Manager",
+        "0500000000",
         "",
         "2027-01-31",
         "2027-02-28",
@@ -170,22 +174,74 @@ defmodule Fleetms.VehicleImport do
     h = h |> to_string() |> String.trim() |> String.downcase()
 
     cond do
-      h in ["vehicle_number", "vehicle number", "رقم المركبة"] -> :vehicle_number
-      h in ["plate", "license_plate", "plate number", "رقم اللوحة", "اللوحة"] -> :license_plate
-      h in ["manufacturer", "make", "المصنع", "الشركة المصنعة"] -> :manufacturer
-      h in ["model", "model_code", "الموديل"] -> :model_code
-      h in ["year", "model year", "سنة الصنع"] -> :year
-      h in ["odometer", "mileage", "km", "العداد"] -> :mileage
-      h in ["branch", "الفرع"] -> :branch
-      h in ["city", "المدينة"] -> :city
-      h in ["project", "project_id", "project_code", "المشروع", "رقم المشروع"] -> :project
-      h in ["driver", "السائق"] -> :driver
-      h in ["insurance_expiry", "insurance expiry", "انتهاء التأمين"] -> :insurance_expiry_date
-      h in ["registration_expiry", "istimara", "انتهاء الاستمارة"] -> :registration_expiry_date
-      h in ["inspection_expiry", "fahas", "انتهاء الفحص"] -> :inspection_expiry_date
-      h in ["status", "الحالة"] -> :status
-      h in ["name", "الاسم"] -> :name
-      true -> :ignore
+      h in ["vehicle_number", "vehicle number", "رقم المركبة"] ->
+        :vehicle_number
+
+      h in ["plate", "license_plate", "plate number", "رقم اللوحة", "اللوحة"] ->
+        :license_plate
+
+      h in ["manufacturer", "make", "المصنع", "الشركة المصنعة"] ->
+        :manufacturer
+
+      h in ["model", "model_code", "الموديل"] ->
+        :model_code
+
+      h in ["year", "model year", "سنة الصنع"] ->
+        :year
+
+      h in ["odometer", "mileage", "km", "العداد"] ->
+        :mileage
+
+      h in ["branch", "الفرع"] ->
+        :branch
+
+      h in ["city", "المدينة"] ->
+        :city
+
+      h in ["project_name", "اسم المشروع"] ->
+        :project_name
+
+      h in ["project_number", "project number", "رقم المشروع"] ->
+        :project_number
+
+      h in ["project_manager_name", "project manager", "اسم مدير المشروع", "مدير المشروع"] ->
+        :project_manager_name
+
+      h in [
+        "project_manager_mobile",
+        "project manager mobile",
+        "manager mobile",
+        "جوال مدير المشروع",
+        "رقم جوال مدير المشروع"
+      ] ->
+        :project_manager_mobile
+
+      h in ["project", "project_id", "project_code", "المشروع"] ->
+        :project
+
+      h in ["driver", "السائق"] ->
+        :driver
+
+      h in ["insurance_expiry", "insurance expiry", "انتهاء التأمين"] ->
+        :insurance_expiry_date
+
+      h in ["registration_expiry", "istimara", "انتهاء الاستمارة"] ->
+        :registration_expiry_date
+
+      h in ["inspection_expiry", "fahas", "انتهاء الفحص"] ->
+        :inspection_expiry_date
+
+      h in ["status", "الحالة"] ->
+        :status
+
+      h in ["name", "vehicle_name", "vehicle name", "اسم المركبة", "اسم سيارة الإطفاء", "الاسم"] ->
+        :name
+
+      h in ["vehicle_type", "type", "نوع المركبة"] ->
+        :vehicle_type
+
+      true ->
+        :ignore
     end
   end
 
@@ -219,7 +275,13 @@ defmodule Fleetms.VehicleImport do
 
   defp params(row, lookups) do
     city = find_by(lookups.cities, row[:city], [:name_ar, :name_en])
-    project = find_by(lookups.projects, row[:project], [:project_code, :name])
+
+    project =
+      find_by(lookups.projects, row[:project] || row[:project_number] || row[:project_name], [
+        :project_code,
+        :name
+      ])
+
     driver = find_by(lookups.drivers, row[:driver], [:name, :employee_number])
 
     %{
@@ -237,10 +299,18 @@ defmodule Fleetms.VehicleImport do
       "insurance_expiry_date" => parse_date(row[:insurance_expiry_date]),
       "registration_expiry_date" => parse_date(row[:registration_expiry_date]),
       "inspection_expiry_date" => parse_date(row[:inspection_expiry_date]),
+      "project_name" => blank_nil(row[:project_name]) || (project && project.name),
+      "project_number" =>
+        blank_nil(row[:project_number]) || blank_nil(row[:project]) ||
+          (project && project.project_code),
+      "project_manager_name" =>
+        blank_nil(row[:project_manager_name]) || (project && project.contact_person),
+      "project_manager_mobile" =>
+        blank_nil(row[:project_manager_mobile]) || (project && project.mobile),
       "city_id" => city && city.id,
       "project_id" => project && project.id,
       "driver_id" => driver && driver.id,
-      "type" => "Pickup Truck"
+      "type" => blank_nil(row[:type]) || "Pickup Truck"
     }
     |> Map.reject(fn {_k, v} -> is_nil(v) end)
   end

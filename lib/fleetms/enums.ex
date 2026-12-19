@@ -138,6 +138,7 @@ defmodule Fleetms.Enums do
       :Motorhome,
       :Trailer,
       :Truck,
+      :"Fire Truck",
       :"Tractor Trailer",
       :Other
     ]

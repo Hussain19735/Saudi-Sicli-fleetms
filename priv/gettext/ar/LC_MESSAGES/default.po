@@ -924,3 +924,27 @@ msgstr "جارٍ الحذف..."
 
 msgid "Cleanup finished: %{total} deleted (%{duplicates} duplicates, %{vehicles} Vehicle records)"
 msgstr "انتهى التنظيف: حُذف %{total} (%{duplicates} مكرر، %{vehicles} سجل Vehicle)"
+
+msgid "Fire Trucks"
+msgstr "سيارات الإطفاء"
+
+msgid "No fire trucks yet"
+msgstr "لا توجد سيارات إطفاء بعد"
+
+msgid "Edit Fire Truck"
+msgstr "تعديل سيارة إطفاء"
+
+msgid "Add Fire Truck"
+msgstr "إضافة سيارة إطفاء"
+
+msgid "Import Fire Trucks (Excel/CSV)"
+msgstr "استيراد سيارات الإطفاء (Excel/CSV)"
+
+msgid "Project Manager Name"
+msgstr "اسم مدير المشروع"
+
+msgid "Project Manager Mobile"
+msgstr "جوال مدير المشروع"
+
+msgid "Vehicle Name / Type"
+msgstr "اسم / نوع المركبة"
