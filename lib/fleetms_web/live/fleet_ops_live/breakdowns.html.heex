@@ -108,7 +108,7 @@
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Vehicle") %> *</label>
         <select name="report[vehicle_id]" phx-change="vehicle_selected" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
           <option value=""><%= gettext("Select vehicle") %></option>
-          <%= for v <- @vehicles do %><option value={v.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@form_params, @editing, :vehicle_id) == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %> — <%= v.driver && v.driver.name %> — <%= v.mileage %> km</option><% end %>
+          <%= for v <- @vehicles do %><option value={v.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@form_params, @editing, :vehicle_id) == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %> — <%= FleetmsWeb.FleetOpsLive.Breakdowns.driver_name(v) %> — <%= v.mileage %> km</option><% end %>
         </select></div>
       <%= if @editing && FleetmsWeb.FleetOpsLive.Stage3Helpers.maintenance?(@current_user) do %>
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Status") %></label>

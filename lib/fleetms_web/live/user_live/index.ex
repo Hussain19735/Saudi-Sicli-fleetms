@@ -95,12 +95,16 @@ defmodule FleetmsWeb.UserLive.Index do
   end
 
   @impl true
-  def handle_async(:get_users, {:error, _reason}, socket) do
-    {:noreply, socket |> assign(:loading, false) |> stream(:users, [], reset: true) |> assign(total: 0, total_pages: 0)}
+  def handle_async(:get_users, {:error, reason}, socket) do
+    require Logger
+    Logger.error("users list failed: #{inspect(reason)}")
+    {:noreply, socket |> assign(:loading, false) |> put_flash(:error, gettext("Could not load users"))}
   end
 
-  def handle_async(:get_users, {:exit, _reason}, socket) do
-    {:noreply, socket |> assign(:loading, false) |> stream(:users, [], reset: true) |> assign(total: 0, total_pages: 0)}
+  def handle_async(:get_users, {:exit, reason}, socket) do
+    require Logger
+    Logger.error("users list exited: #{inspect(reason)}")
+    {:noreply, socket |> assign(:loading, false) |> put_flash(:error, gettext("Could not load users"))}
   end
 
   @impl true

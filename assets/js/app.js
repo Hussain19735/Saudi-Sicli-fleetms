@@ -40,7 +40,7 @@ Alpine.start();
 let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 let liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-    params: { _csrf_token: csrfToken }, hooks: Hooks, dom: {
+    params: { _csrf_token: csrfToken, locale: (document.cookie.match(/(?:^|; )fleetms_locale=([^;]*)/) || [])[1] || document.documentElement.lang || "ar" }, hooks: Hooks, dom: {
         onBeforeElUpdated(from, to) {
             if (from.hasAttribute('data-clone-attributes')) {
                 const attributes = from.attributes;

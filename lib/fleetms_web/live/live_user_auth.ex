@@ -139,8 +139,53 @@ defmodule FleetmsWeb.LiveUserAuth do
     end
   end
 
+  # Gettext locale is process-local. The disconnected render (plug, cookie)
+  # and the connected LiveView (session) could disagree, and any callback
+  # running after a reconnect/async could render in the default locale, so
+  # the UI flipped language across LiveViews and pagination. Resolve once
+  # from connect params (cookie) -> session, store in assigns, and re-apply
+  # before every LiveView callback via hooks.
   defp put_locale(socket, session) do
-    locale = if session["locale"] in ["ar", "en"], do: session["locale"], else: "ar"
+    connect_locale =
+      case Phoenix.LiveView.get_connect_params(socket) do
+        %{"locale" => locale} -> locale
+        _ -> nil
+      end
+
+    locale =
+      Enum.find([connect_locale, session["locale"]], &(&1 in ["ar", "en"])) || "ar"
+
+    Gettext.put_locale(FleetmsWeb.Gettext, locale)
+
+    socket
+    |> assign(locale: locale, dir: if(locale == "ar", do: "rtl", else: "ltr"))
+    |> attach_locale_hooks()
+  end
+
+  defp attach_locale_hooks(socket) do
+    if socket.assigns[:locale_hooks_attached?] do
+      socket
+    else
+      socket = assign(socket, locale_hooks_attached?: true)
+
+      socket
+      |> Phoenix.LiveView.attach_hook(:locale_handle_event, :handle_event, fn _e, _p, socket ->
+        {:cont, reapply_locale(socket)}
+      end)
+      |> Phoenix.LiveView.attach_hook(:locale_handle_params, :handle_params, fn _p, _u, socket ->
+        {:cont, reapply_locale(socket)}
+      end)
+      |> Phoenix.LiveView.attach_hook(:locale_handle_info, :handle_info, fn _msg, socket ->
+        {:cont, reapply_locale(socket)}
+      end)
+      |> Phoenix.LiveView.attach_hook(:locale_handle_async, :handle_async, fn _n, _r, socket ->
+        {:cont, reapply_locale(socket)}
+      end)
+    end
+  end
+
+  defp reapply_locale(socket) do
+    locale = if socket.assigns[:locale] in ["ar", "en"], do: socket.assigns[:locale], else: "ar"
     Gettext.put_locale(FleetmsWeb.Gettext, locale)
     assign(socket, locale: locale, dir: if(locale == "ar", do: "rtl", else: "ltr"))
   end

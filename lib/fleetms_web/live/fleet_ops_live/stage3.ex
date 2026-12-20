@@ -49,6 +49,7 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
      |> assign(
        active_link: :breakdowns,
        editing: nil,
+       selected_vehicle: nil,
        filters: %{"q" => params["q"] || "", "status" => ""},
        form_params: %{},
        form_errors: [],
@@ -136,14 +137,8 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
     params =
       if report do
         Map.new(@fields, fn f -> {f, to_string(Map.get(report, String.to_atom(f)) || "")} end)
-        |> Map.put(
-          "project_name",
-          report.project_name || (report.project && report.project.name) || ""
-        )
-        |> Map.put(
-          "project_number",
-          report.project_number || (report.project && report.project.project_code) || ""
-        )
+        |> Map.put("project_name", project_name_of(report))
+        |> Map.put("project_number", project_number_of(report))
       else
         %{}
       end
@@ -458,6 +453,13 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
     if Map.has_key?(params || %{}, to_string(field)),
       do: (params || %{})[to_string(field)] || "",
       else: (editing && Map.get(editing, field)) || ""
+  end
+
+  def driver_name(vehicle) do
+    case vehicle && Map.get(vehicle, :driver) do
+      %Fleetms.FleetOps.Driver{name: name} -> name
+      _ -> nil
+    end
   end
 
   def project_name_of(report) do

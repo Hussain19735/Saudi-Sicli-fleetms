@@ -375,9 +375,17 @@ defmodule Fleetms.Accounts.User do
               accumulated_query
 
             {:roles, roles}, accumulated_query ->
+              role_atoms =
+                roles
+                |> List.wrap()
+                |> Enum.map(fn
+                  r when is_atom(r) -> r
+                  r -> String.to_existing_atom(to_string(r))
+                end)
+
               Ash.Query.filter(
                 accumulated_query,
-                expr(role in ^roles)
+                expr(fragment("? && ?", roles, ^role_atoms))
               )
 
             {:status, statuses}, accumulated_query ->
@@ -391,14 +399,27 @@ defmodule Fleetms.Accounts.User do
           ])
           |> Ash.Query.sort([{sort_by, sort_order}])
 
-        if search_query == "" or is_nil(search_query) do
+        search_query = String.trim(to_string(search_query || ""))
+
+        if search_query == "" do
           query
         else
+          # first_name/last_name live on user_profile, not on User; filtering
+          # on them directly raised and the users page rendered blank.
+          pattern =
+            "%" <>
+              (search_query
+               |> String.replace("\\", "\\\\")
+               |> String.replace("%", "\\%")
+               |> String.replace("_", "\\_")) <> "%"
+
           Ash.Query.filter(
             query,
             expr(
-              contains(first_name, ^search_query) or contains(last_name, ^search_query) or
-                contains(email, ^search_query)
+              ilike(fragment("coalesce(?, '')", user_profile.first_name), ^pattern) or
+                ilike(fragment("coalesce(?, '')", user_profile.last_name), ^pattern) or
+                ilike(fragment("coalesce(?, '')", email), ^pattern) or
+                ilike(fragment("coalesce(?, '')", username), ^pattern)
             )
           )
         end

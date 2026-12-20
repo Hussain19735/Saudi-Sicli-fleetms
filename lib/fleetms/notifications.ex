@@ -207,20 +207,26 @@ defmodule Fleetms.Notifications do
       :error
   end
 
-  def list_audit(tenant, actor, filters \\ %{}) do
+  def list_audit(tenant, actor, filters \\ %{}, page \\ 1, per_page \\ 50) do
     if Roles.company_admin?(actor && actor.roles) do
+      page = max(page, 1)
+      per_page = per_page |> max(1) |> min(200)
+      params = [blank(filters["q"]), date(filters["from"]), date(filters["to"])]
+
+      where = """
+        WHERE ($1::text IS NULL OR action ILIKE '%' || $1 || '%' OR entity_type ILIKE '%' || $1 || '%' OR user_email ILIKE '%' || $1 || '%')
+          AND ($2::date IS NULL OR inserted_at::date >= $2)
+          AND ($3::date IS NULL OR inserted_at::date <= $3)
+      """
+
+      [[total]] = q(tenant, "SELECT count(*) FROM audit_logs " <> where, params)
+
       rows =
         q(
           tenant,
-          """
-            SELECT id::text, user_email, action, entity_type, entity_id, old_value, new_value, inserted_at
-            FROM audit_logs
-            WHERE ($1::text IS NULL OR action ILIKE '%' || $1 || '%' OR entity_type ILIKE '%' || $1 || '%' OR user_email ILIKE '%' || $1 || '%')
-              AND ($2::date IS NULL OR inserted_at::date >= $2)
-              AND ($3::date IS NULL OR inserted_at::date <= $3)
-            ORDER BY inserted_at DESC LIMIT 500
-          """,
-          [blank(filters["q"]), date(filters["from"]), date(filters["to"])]
+          "SELECT id::text, user_email, action, entity_type, entity_id, old_value, new_value, inserted_at FROM audit_logs " <>
+            where <> " ORDER BY inserted_at DESC LIMIT $4 OFFSET $5",
+          params ++ [per_page, (page - 1) * per_page]
         )
 
       {:ok,
@@ -235,7 +241,7 @@ defmodule Fleetms.Notifications do
            new_value: new,
            inserted_at: ins
          }
-       end)}
+       end), total}
     else
       {:error, :forbidden}
     end

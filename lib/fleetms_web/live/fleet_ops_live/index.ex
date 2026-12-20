@@ -168,7 +168,11 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
             [cell(r, :city), cell(r, :project), cell(r, :vehicle)]
           ]
           |> List.flatten()
-          |> Enum.map(&to_string/1)
+          |> Enum.map(fn
+            v when is_binary(v) -> v
+            v when is_atom(v) or is_number(v) -> to_string(v)
+            _ -> ""
+          end)
           |> Enum.join(" ")
           |> String.downcase()
 
@@ -193,15 +197,30 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   }
   def column_label(col), do: Map.get(@column_labels, col, col |> to_string() |> String.replace("_", " ") |> String.capitalize())
 
-  def cell(record, :city), do: record.city && record.city.name_ar
-  def cell(record, :project), do: record.project && record.project.name
+  def cell(record, :city), do: rel_name(record, :city, :name_ar)
+  def cell(record, :project), do: rel_name(record, :project, :name)
 
-  def cell(record, :vehicle),
-    do:
-      record.vehicle &&
-        (record.vehicle.vehicle_number || record.vehicle.license_plate || record.vehicle.name)
+  def cell(record, :vehicle) do
+    case Map.get(record, :vehicle) do
+      %Fleetms.VehicleManagement.Vehicle{} = v ->
+        v.vehicle_number || v.license_plate || v.name
+
+      _ ->
+        nil
+    end
+  end
+
 
   def cell(record, field), do: Map.get(record, field)
+
+  # Relationships may be absent (City has no :city) or %Ash.NotLoaded{};
+  # direct record.city access crashed cities search with KeyError.
+  defp rel_name(record, rel, field) do
+    case Map.get(record, rel) do
+      %_{} = struct -> Map.get(struct, field)
+      _ -> nil
+    end
+  end
 
   def field_value(values, record, field) do
     if Map.has_key?(values || %{}, to_string(field)),

@@ -282,16 +282,31 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
   import FleetmsWeb.FleetOpsLive.Stage4Helpers
 
   def mount(_, _, socket),
-    do: {:ok, socket |> assign(active_link: :audit_log, filters: %{}, page: 1, per_page: 50) |> load()}
+    do:
+      {:ok,
+       socket
+       |> assign(active_link: :audit_log, filters: %{}, page: 1, per_page: 50, total: 0)
+       |> load()}
 
   defp load(socket) do
     case Fleetms.Notifications.list_audit(
            tenant(socket),
            socket.assigns.current_user,
-           socket.assigns.filters
+           socket.assigns.filters,
+           socket.assigns.page,
+           socket.assigns.per_page
          ) do
-      {:ok, rows} -> assign(socket, rows: rows, forbidden?: false)
-      _ -> assign(socket, rows: [], forbidden?: true)
+      {:ok, rows, total} ->
+        total_pages = max(1, ceil(total / socket.assigns.per_page))
+
+        if socket.assigns.page > total_pages do
+          socket |> assign(page: total_pages) |> load()
+        else
+          assign(socket, rows: rows, total: total, total_pages: total_pages, forbidden?: false)
+        end
+
+      _ ->
+        assign(socket, rows: [], total: 0, total_pages: 1, forbidden?: true)
     end
   end
 
@@ -299,9 +314,9 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
     do: {:noreply, socket |> assign(page: 1, filters: Map.take(params, ["q", "from", "to"])) |> load()}
 
   def handle_event("page", %{"page" => page}, socket) do
-    total_pages = max(1, ceil(length(socket.assigns.rows) / socket.assigns.per_page))
+    total_pages = socket.assigns[:total_pages] || 1
     page = page |> Integer.parse() |> elem(0) |> min(total_pages) |> max(1)
-    {:noreply, assign(socket, page: page)}
+    {:noreply, socket |> assign(page: page) |> load()}
   rescue
     _ -> {:noreply, socket}
   end
@@ -345,7 +360,7 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
             </tr>
           </thead>
           <tbody>
-            <tr :for={r <- Enum.slice(@rows, (@page - 1) * @per_page, @per_page)} class="border-b">
+            <tr :for={r <- @rows} class="border-b">
               <td class="p-2"><%= r.inserted_at %></td>
               <td class="p-2"><%= r.user_email %></td>
               <td class="p-2"><%= r.action %></td>
@@ -355,6 +370,11 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
             </tr>
           </tbody>
         </table>
+        <div :if={@total > @per_page} class="flex items-center justify-between p-3 text-sm dark:text-gray-200">
+          <button phx-click="page" phx-value-page={@page - 1} disabled={@page <= 1} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Previous") %></button>
+          <span><%= gettext("Page") %> <%= @page %> / <%= @total_pages %> — <%= @total %> <%= gettext("records") %></span>
+          <button phx-click="page" phx-value-page={@page + 1} disabled={@page >= @total_pages} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Next") %></button>
+        </div>
       </div>
     </div>
     """

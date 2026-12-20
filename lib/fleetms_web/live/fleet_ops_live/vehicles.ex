@@ -185,6 +185,9 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
           ilike(fragment("coalesce(?, '')", owner_source), ^pattern) or
           ilike(fragment("coalesce(?, '')", notes), ^pattern) or
           ilike(fragment("coalesce(?, '')", driver.name), ^pattern) or
+          ilike(fragment("coalesce(?, '')", city.name_ar), ^pattern) or
+          ilike(fragment("coalesce(?, '')", city.name_en), ^pattern) or
+          ilike(fragment("coalesce(?, '')", city.code), ^pattern) or
           ilike(fragment("coalesce(?, '')", project.name), ^pattern) or
           ilike(fragment("coalesce(?, '')", project.project_code), ^pattern)
       )
