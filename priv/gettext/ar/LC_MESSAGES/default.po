@@ -966,3 +966,51 @@ msgstr "المركبات المطابقة"
 
 msgid "showing first"
 msgstr "يُعرض أول"
+
+msgid "Demo account is not available on this server. Please sign in."
+msgstr "حساب العرض التجريبي غير متاح على هذا الخادم. سجّل الدخول."
+
+msgid "unread"
+msgstr "غير مقروء"
+
+msgid "total"
+msgstr "الإجمالي"
+
+msgid "Previous"
+msgstr "السابق"
+
+msgid "Next"
+msgstr "التالي"
+
+msgid "Page"
+msgstr "صفحة"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Open main menu"
+msgstr "فتح القائمة الرئيسية"
+
+msgid "View notifications"
+msgstr "عرض الإشعارات"
+
+msgid "Open user menu"
+msgstr "فتح قائمة المستخدم"
+
+msgid "My profile"
+msgstr "ملفي"
+
+msgid "Account settings"
+msgstr "إعدادات الحساب"
+
+msgid "Sign out"
+msgstr "تسجيل الخروج"
+
+msgid "Sign In"
+msgstr "تسجيل الدخول"
+
+msgid "Sign up"
+msgstr "إنشاء حساب"
+
+msgid "Demo"
+msgstr "تجريبي"

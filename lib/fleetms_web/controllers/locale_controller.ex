@@ -17,7 +17,8 @@ defmodule FleetmsWeb.LocaleController do
     |> put_resp_cookie(FleetmsWeb.Plugs.SetLocale.cookie_name(), locale,
       max_age: 365 * 24 * 60 * 60,
       http_only: false,
-      same_site: "Lax"
+      same_site: "Lax",
+      path: "/"
     )
     |> redirect(to: return_to)
   end

@@ -59,7 +59,7 @@
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Attachment URL") %></label><input name="record[attachment_url]" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :attachment_url)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
       <div class="md:col-span-2"><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Notes") %></label><input name="record[notes]" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :notes)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
       <div class="md:col-span-3 flex gap-3"><button class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium"><%= gettext("Save") %></button>
-      <%= if @editing do %><button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button><% end %></div>
+      <button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button></div>
     </.form>
   </div>
 </div>

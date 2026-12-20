@@ -5,7 +5,7 @@
       <span class="inline-block w-2 h-7 bg-red-600 rounded align-middle me-2"></span><%= Gettext.gettext(FleetmsWeb.Gettext, cfg.title) %>
     </h1>
     <form phx-change="search" class="w-full sm:w-72">
-      <input name="q" value={@search} placeholder={gettext("Search...")} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+      <input id="fleet-ops-search" name="q" phx-debounce="300" value={@search} placeholder={gettext("Search...")} class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
     </form>
   </div>
 
@@ -52,7 +52,7 @@
       <% end %>
       <div class="flex items-end gap-2">
         <button class="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Save") %></button>
-        <button :if={@editing} type="button" phx-click="cancel" class="px-4 py-2.5 rounded-lg border dark:text-white"><%= gettext("Cancel") %></button>
+        <button type="button" phx-click="cancel" class="px-4 py-2.5 rounded-lg border dark:text-white"><%= gettext("Cancel") %></button>
       </div>
     </.form>
   </div>
@@ -62,7 +62,7 @@
       <thead class="bg-gray-50 dark:bg-gray-700 dark:text-gray-200">
         <tr>
           <%= for col <- cfg.columns do %>
-            <th class="px-4 py-3 font-semibold"><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(col)) %></th>
+            <th class="px-4 py-3 font-semibold"><%= Gettext.gettext(FleetmsWeb.Gettext, FleetmsWeb.FleetOpsLive.Index.column_label(col)) %></th>
           <% end %>
           <th class="px-4 py-3"></th>
         </tr>
@@ -79,7 +79,7 @@
             </td>
           </tr>
         <% end %>
-        <tr :if={@records == []}>
+        <tr :if={FleetmsWeb.FleetOpsLive.Index.filtered(@records, @search) == []}>
           <td colspan={length(cfg.columns) + 1} class="px-4 py-8 text-center text-gray-500"><%= gettext("No records yet") %></td>
         </tr>
       </tbody>

@@ -148,11 +148,28 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
         %{}
       end
 
-    {:noreply, assign(socket, editing: report, form_params: params, form_errors: [])}
+    params = if report, do: Map.put(params, "status", to_string(report.status)), else: params
+
+    vehicles =
+      if report && report.vehicle &&
+           not Enum.any?(socket.assigns.vehicles, &(&1.id == report.vehicle_id)) do
+        [report.vehicle | socket.assigns.vehicles]
+      else
+        socket.assigns.vehicles
+      end
+
+    {:noreply,
+     assign(socket,
+       editing: report,
+       vehicles: vehicles,
+       selected_vehicle: report && report.vehicle,
+       form_params: params,
+       form_errors: []
+     )}
   end
 
   def handle_event("cancel", _, socket),
-    do: {:noreply, assign(socket, editing: nil, form_params: %{}, form_errors: [])}
+    do: {:noreply, assign(socket, editing: nil, selected_vehicle: nil, form_params: %{}, form_errors: [])}
 
   def handle_event("validate", %{"report" => params}, socket),
     do: {:noreply, assign(socket, form_params: params)}
@@ -220,6 +237,14 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
 
       case result do
         {:ok, saved} ->
+          if socket.assigns.editing && raw_params["status"] &&
+               raw_params["status"] != to_string(socket.assigns.editing.status) &&
+               maintenance?(socket.assigns.current_user) do
+            saved
+            |> Ash.Changeset.for_update(:change_status, %{"status" => raw_params["status"]}, o)
+            |> Ash.update()
+          end
+
           unless socket.assigns.editing do
             Fleetms.Notifications.breakdown_event(
               socket.assigns.tenant,

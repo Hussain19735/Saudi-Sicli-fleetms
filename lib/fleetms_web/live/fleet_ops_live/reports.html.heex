@@ -18,13 +18,13 @@
     </div>
   </div>
 
-  <form phx-change="filter" class="no-print grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+  <form phx-change="filter" phx-debounce="350" class="no-print grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
     <select name="type" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
       <%= for t <- Fleetms.Reports.types() do %>
         <option value={t} selected={@type == t}><%= type_label(t) %></option>
       <% end %>
     </select>
-    <input name="q" value={@filters["q"]} placeholder={gettext("Search...")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
+    <input id="report-q" name="q" value={@filters["q"]} placeholder={gettext("Search...")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
     <input name="status" value={@filters["status"]} placeholder={gettext("Status filter")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
     <input name="project" value={@filters["project"]} placeholder={gettext("Project number / name")} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
     <input type="date" name="from" value={@filters["from"]} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
@@ -43,7 +43,7 @@
         </tr>
       </thead>
       <tbody>
-        <%= for row <- @rows do %>
+        <%= for row <- Enum.slice(@rows, (@page - 1) * @per_page, @per_page) do %>
           <tr class="border-t dark:border-gray-700">
             <%= for cell <- row do %><td class="px-3 py-2 dark:text-gray-100"><%= cell %></td><% end %>
           </tr>
@@ -51,5 +51,10 @@
       </tbody>
     </table>
     <p :if={@rows == []} class="p-4 text-gray-400"><%= gettext("None") %></p>
+    <div :if={length(@rows) > @per_page} class="no-print flex items-center justify-between p-3 text-sm dark:text-gray-200">
+      <button phx-click="page" phx-value-page={@page - 1} disabled={@page <= 1} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Previous") %></button>
+      <span><%= gettext("Page") %> <%= @page %> / <%= ceil(length(@rows) / @per_page) %></span>
+      <button phx-click="page" phx-value-page={@page + 1} disabled={@page >= ceil(length(@rows) / @per_page)} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Next") %></button>
+    </div>
   </div>
 </div>

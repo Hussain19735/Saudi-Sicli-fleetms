@@ -30,7 +30,7 @@
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Email") %></label><input type="email" name="record[email]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@form_values, @editing, :email)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Address") %></label><input name="record[address]" value={FleetmsWeb.FleetOpsLive.Workshops.field_value(@form_values, @editing, :address)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" /></div>
       <div class="md:col-span-3 flex gap-3"><button class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium"><%= gettext("Save") %></button>
-      <%= if @editing do %><button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button><% end %></div>
+      <button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button></div>
     </.form>
   </div>
 </div>

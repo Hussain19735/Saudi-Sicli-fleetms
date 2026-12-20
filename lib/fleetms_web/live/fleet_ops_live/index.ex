@@ -156,15 +156,42 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   def filtered(records, ""), do: records
 
   def filtered(records, q) do
-    q = String.downcase(q)
+    q = q |> to_string() |> String.trim() |> String.downcase()
 
-    Enum.filter(records, fn r ->
-      r
-      |> Map.from_struct()
-      |> Map.values()
-      |> Enum.any?(&(is_binary(&1) and String.contains?(String.downcase(&1), q)))
-    end)
+    if q == "" do
+      records
+    else
+      Enum.filter(records, fn r ->
+        haystack =
+          [
+            r |> Map.from_struct() |> Map.values(),
+            [cell(r, :city), cell(r, :project), cell(r, :vehicle)]
+          ]
+          |> List.flatten()
+          |> Enum.map(&to_string/1)
+          |> Enum.join(" ")
+          |> String.downcase()
+
+        String.contains?(haystack, q)
+      end)
+    end
   end
+
+  @column_labels %{
+    name_ar: "City name (Arabic)",
+    name_en: "City name (English)",
+    code: "Code",
+    project_code: "Project ID",
+    name: "Name",
+    city: "City",
+    contact_person: "Contact Person",
+    mobile: "Mobile Number",
+    status: "Status",
+    employee_number: "Employee Number",
+    project: "Project",
+    vehicle: "Assigned Vehicle"
+  }
+  def column_label(col), do: Map.get(@column_labels, col, col |> to_string() |> String.replace("_", " ") |> String.capitalize())
 
   def cell(record, :city), do: record.city && record.city.name_ar
   def cell(record, :project), do: record.project && record.project.name

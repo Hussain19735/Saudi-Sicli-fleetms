@@ -124,3 +124,17 @@ document.addEventListener("click", (event) => {
     document.getElementById("sidebarBackdrop")?.classList.add("hidden");
   }
 });
+
+// Cancel buttons: clear typed values immediately (uncontrolled inputs would
+// otherwise keep DOM values after the LiveView re-render).
+document.addEventListener("click", (event) => {
+  const btn = event.target.closest("button[phx-click='cancel']");
+  if (!btn) return;
+  const form = btn.closest("form");
+  if (!form) return;
+  window.setTimeout(() => {
+    form.reset();
+    form.querySelectorAll("input:not([type=hidden]):not([type=file]), textarea").forEach((i) => { i.value = ""; });
+    form.querySelectorAll("select").forEach((s) => { s.selectedIndex = 0; });
+  }, 60);
+});

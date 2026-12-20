@@ -110,6 +110,14 @@
           <option value=""><%= gettext("Select vehicle") %></option>
           <%= for v <- @vehicles do %><option value={v.id} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@form_params, @editing, :vehicle_id) == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %> — <%= v.driver && v.driver.name %> — <%= v.mileage %> km</option><% end %>
         </select></div>
+      <%= if @editing && FleetmsWeb.FleetOpsLive.Stage3Helpers.maintenance?(@current_user) do %>
+      <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Status") %></label>
+        <select name="report[status]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
+          <%= for s <- FleetmsWeb.FleetOpsLive.Breakdowns.statuses() do %>
+            <option value={s} selected={FleetmsWeb.FleetOpsLive.Breakdowns.field_value(@form_params, @editing, :status) |> to_string() == to_string(s)}><%= Gettext.gettext(FleetmsWeb.Gettext, to_string(s)) %></option>
+          <% end %>
+        </select></div>
+      <% end %>
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Fault Category") %></label>
         <select name="report[fault_category]" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full">
           <%= for c <- FleetmsWeb.FleetOpsLive.Breakdowns.categories() do %>
@@ -162,7 +170,7 @@
       </div>
       <div class="md:col-span-3 flex gap-3">
         <button type="submit" phx-disable-with={gettext("Submitting...")} class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium"><%= gettext("Submit Report") %></button>
-        <%= if @editing do %><button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button><% end %>
+        <button type="button" phx-click="cancel" class="px-6 py-2 rounded-lg border dark:text-gray-200"><%= gettext("Cancel") %></button>
       </div>
     </.form>
   </div>

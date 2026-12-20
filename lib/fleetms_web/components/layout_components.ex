@@ -180,7 +180,7 @@ defmodule FleetmsWeb.LayoutComponents do
                       navigate={~p"/my_profile"}
                       class="block py-2 px-4 text-sm hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-400 dark:hover:text-white"
                     >
-                      My profile
+                      <%= gettext("My profile") %>
                     </.link>
                   </li>
                   <li>
@@ -188,7 +188,7 @@ defmodule FleetmsWeb.LayoutComponents do
                       navigate={~p"/settings"}
                       class="block py-2 px-4 text-sm hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-400 dark:hover:text-white"
                     >
-                      Account settings
+                      <%= gettext("Account settings") %>
                     </.link>
                   </li>
                 </ul>
@@ -198,7 +198,7 @@ defmodule FleetmsWeb.LayoutComponents do
                       navigate={~p"/sign-out"}
                       class="block py-2 px-4 text-sm hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
                     >
-                      Sign out
+                      <%= gettext("Sign out") %>
                     </.link>
                   </li>
                 </ul>
@@ -206,17 +206,17 @@ defmodule FleetmsWeb.LayoutComponents do
             <% else %>
               <.link navigate={~p"/demo/sign-in"}>
                 <.button>
-                  Demo
+                  <%= gettext("Demo") %>
                 </.button>
               </.link>
               <.link navigate={~p"/sign-in"}>
                 <.button kind={:light}>
-                  Sign In
+                  <%= gettext("Sign In") %>
                 </.button>
               </.link>
               <.link :if={FeatureFlags.Accounts.user_registration_enabled?()} navigate={~p"/sign-up"}>
                 <.button>
-                  Sign up
+                  <%= gettext("Sign up") %>
                 </.button>
               </.link>
             <% end %>
@@ -227,7 +227,7 @@ defmodule FleetmsWeb.LayoutComponents do
               aria-controls="mobile-menu-2"
               aria-expanded="false"
             >
-              <span class="sr-only">Open main menu</span>
+              <span class="sr-only"><%= gettext("Open main menu") %></span>
               <svg
                 class="w-6 h-6"
                 fill="currentColor"
@@ -375,7 +375,7 @@ defmodule FleetmsWeb.LayoutComponents do
             </.link>
             <.language_switcher locale={assigns[:locale] || "ar"} />
             <form action="/fleet-vehicles" method="GET" class="hidden lg:block lg:pl-2 min-w-0">
-              <label for="topbar-search" class="sr-only">Search</label>
+              <label for="topbar-search" class="sr-only"><%= gettext("Search") %></label>
               <div class="relative mt-1 lg:w-64 2xl:w-96">
                 <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                   <svg
@@ -397,7 +397,7 @@ defmodule FleetmsWeb.LayoutComponents do
                   name="q"
                   id="topbar-search"
                   class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full pl-10 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
-                  placeholder="Search"
+                  placeholder={gettext("Search")}
                 />
               </div>
             </form>
@@ -408,7 +408,7 @@ defmodule FleetmsWeb.LayoutComponents do
               type="button"
               class="p-2 text-gray-500 rounded-lg lg:hidden hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
             >
-              <span class="sr-only">Search</span>
+              <span class="sr-only"><%= gettext("Search") %></span>
 
               <svg
                 class="w-6 h-6"
@@ -429,7 +429,7 @@ defmodule FleetmsWeb.LayoutComponents do
               navigate={~p"/notifications"}
               class="relative p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700"
             >
-              <span class="sr-only">View notifications</span>
+              <span class="sr-only"><%= gettext("View notifications") %></span>
               <svg
                 class="w-6 h-6"
                 fill="currentColor"
@@ -451,7 +451,7 @@ defmodule FleetmsWeb.LayoutComponents do
               data-dropdown-toggle="notification-dropdown"
               class="p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700"
             >
-              <span class="sr-only">View notifications</span>
+              <span class="sr-only"><%= gettext("View notifications") %></span>
 
               <svg
                 class="w-6 h-6"
@@ -546,7 +546,7 @@ defmodule FleetmsWeb.LayoutComponents do
                   aria-expanded="false"
                   
                 >
-                  <span class="sr-only">Open user menu</span>
+                  <span class="sr-only"><%= gettext("Open user menu") %></span>
                   <img
                     class="w-8 h-8 rounded-full"
                     src={
@@ -597,7 +597,7 @@ defmodule FleetmsWeb.LayoutComponents do
                       class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600 dark:hover:text-white"
                       role="menuitem"
                     >
-                      Sign out
+                      <%= gettext("Sign out") %>
                     </.link>
                   </li>
                 </ul>
@@ -637,7 +637,7 @@ defmodule FleetmsWeb.LayoutComponents do
             <ul class="pb-2 space-y-2">
               <li>
                 <form action="/fleet-vehicles" method="GET" class="lg:hidden">
-                  <label for="mobile-search" class="sr-only">Search</label>
+                  <label for="mobile-search" class="sr-only"><%= gettext("Search") %></label>
                   <div class="relative">
                     <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                       <svg
@@ -659,7 +659,7 @@ defmodule FleetmsWeb.LayoutComponents do
                       name="q"
                       id="mobile-search"
                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full pl-10 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-gray-200 dark:focus:ring-primary-500 dark:focus:border-primary-500"
-                      placeholder="Search"
+                      placeholder={gettext("Search")}
                     />
                   </div>
                 </form>

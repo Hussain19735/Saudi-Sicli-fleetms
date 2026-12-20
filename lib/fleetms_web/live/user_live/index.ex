@@ -96,7 +96,11 @@ defmodule FleetmsWeb.UserLive.Index do
 
   @impl true
   def handle_async(:get_users, {:error, _reason}, socket) do
-    {:noreply, assign(socket, :loading, :error)}
+    {:noreply, socket |> assign(:loading, false) |> stream(:users, [], reset: true) |> assign(total: 0, total_pages: 0)}
+  end
+
+  def handle_async(:get_users, {:exit, _reason}, socket) do
+    {:noreply, socket |> assign(:loading, false) |> stream(:users, [], reset: true) |> assign(total: 0, total_pages: 0)}
   end
 
   @impl true

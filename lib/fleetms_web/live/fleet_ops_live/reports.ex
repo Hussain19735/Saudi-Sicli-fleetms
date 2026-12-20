@@ -9,7 +9,9 @@ defmodule FleetmsWeb.FleetOpsLive.Reports do
      |> assign(
        active_link: :reports,
        type: "vehicles",
-       filters: %{"q" => "", "status" => "", "project" => "", "from" => "", "to" => ""}
+       filters: %{"q" => "", "status" => "", "project" => "", "from" => "", "to" => ""},
+       page: 1,
+       per_page: 50
      )
      |> load()}
   end
@@ -27,6 +29,14 @@ defmodule FleetmsWeb.FleetOpsLive.Reports do
   end
 
   @impl true
+  def handle_event("page", %{"page" => page}, socket) do
+    total_pages = max(1, ceil(length(socket.assigns.rows) / socket.assigns.per_page))
+    page = page |> Integer.parse() |> elem(0) |> min(total_pages) |> max(1)
+    {:noreply, assign(socket, page: page)}
+  rescue
+    _ -> {:noreply, socket}
+  end
+
   def handle_event("filter", params, socket) do
     type =
       if params["type"] in Fleetms.Reports.types(), do: params["type"], else: socket.assigns.type
@@ -34,6 +44,7 @@ defmodule FleetmsWeb.FleetOpsLive.Reports do
     {:noreply,
      socket
      |> assign(
+       page: 1,
        type: type,
        filters: %{
          "q" => params["q"] || "",

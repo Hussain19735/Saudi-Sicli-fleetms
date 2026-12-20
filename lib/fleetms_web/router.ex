@@ -71,6 +71,8 @@ defmodule FleetmsWeb.Router do
       live "/projects", FleetOpsLive.Index, :projects
       live "/cities", FleetOpsLive.Index, :cities
       live "/breakdowns", FleetOpsLive.Breakdowns, :index
+      live "/breakdown-reports", FleetOpsLive.Breakdowns, :index
+      live "/breakdown_reports", FleetOpsLive.Breakdowns, :index
       live "/workshops", FleetOpsLive.Workshops, :index
       live "/invoices", FleetOpsLive.Invoices, :index
       live "/sicli-reports", FleetOpsLive.Reports, :index

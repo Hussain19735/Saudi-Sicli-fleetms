@@ -11,7 +11,7 @@ defmodule FleetmsWeb.Plugs.SetLocale do
     conn = fetch_cookies(conn)
 
     locale =
-      [get_session(conn, :locale), conn.cookies[@cookie]]
+      [conn.cookies[@cookie], get_session(conn, :locale)]
       |> Enum.find(&(&1 in @locales)) || "ar"
 
     Gettext.put_locale(FleetmsWeb.Gettext, locale)

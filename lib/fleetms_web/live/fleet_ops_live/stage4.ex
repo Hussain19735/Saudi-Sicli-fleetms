@@ -18,9 +18,12 @@ defmodule FleetmsWeb.FleetOpsLive.Notifications do
   defp load(socket) do
     user = socket.assigns.current_user
 
+    notifications = Fleetms.Notifications.list_for_user(tenant(socket), user)
+
     assign(socket,
-      notifications: Fleetms.Notifications.list_for_user(tenant(socket), user),
-      unread: Fleetms.Notifications.unread_count(tenant(socket), user)
+      notifications: notifications,
+      total: length(notifications),
+      unread: Enum.count(notifications, &is_nil(&1.read_at))
     )
   end
 
@@ -39,7 +42,7 @@ defmodule FleetmsWeb.FleetOpsLive.Notifications do
     <div class="p-4 sm:p-6" dir={if ar?(assigns), do: "rtl", else: "ltr"}>
       <div class="flex items-center justify-between mb-4">
         <h1 class="text-2xl font-bold text-red-700">
-          <%= gettext("Notifications") %> (<%= @unread %>)
+          <%= gettext("Notifications") %> — <%= @unread %> <%= gettext("unread") %> / <%= @total %> <%= gettext("total") %>
         </h1>
         <button phx-click="mark_all_read" class="px-4 py-2 rounded-lg bg-red-600 text-white">
           <%= gettext("Mark all as read") %>
@@ -263,6 +266,11 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
             </tr>
           </tbody>
         </table>
+        <div :if={length(@rows) > @per_page} class="flex items-center justify-between p-3 text-sm dark:text-gray-200">
+          <button phx-click="page" phx-value-page={@page - 1} disabled={@page <= 1} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Previous") %></button>
+          <span><%= gettext("Page") %> <%= @page %> / <%= ceil(length(@rows) / @per_page) %> — <%= length(@rows) %> <%= gettext("records") %></span>
+          <button phx-click="page" phx-value-page={@page + 1} disabled={@page >= ceil(length(@rows) / @per_page)} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Next") %></button>
+        </div>
       </div>
     </div>
     """
@@ -274,7 +282,7 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
   import FleetmsWeb.FleetOpsLive.Stage4Helpers
 
   def mount(_, _, socket),
-    do: {:ok, socket |> assign(active_link: :audit_log, filters: %{}) |> load()}
+    do: {:ok, socket |> assign(active_link: :audit_log, filters: %{}, page: 1, per_page: 50) |> load()}
 
   defp load(socket) do
     case Fleetms.Notifications.list_audit(
@@ -288,15 +296,24 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
   end
 
   def handle_event("filter", params, socket),
-    do: {:noreply, socket |> assign(filters: Map.take(params, ["q", "from", "to"])) |> load()}
+    do: {:noreply, socket |> assign(page: 1, filters: Map.take(params, ["q", "from", "to"])) |> load()}
+
+  def handle_event("page", %{"page" => page}, socket) do
+    total_pages = max(1, ceil(length(socket.assigns.rows) / socket.assigns.per_page))
+    page = page |> Integer.parse() |> elem(0) |> min(total_pages) |> max(1)
+    {:noreply, assign(socket, page: page)}
+  rescue
+    _ -> {:noreply, socket}
+  end
 
   def render(assigns) do
     ~H"""
     <div class="p-4 sm:p-6" dir={if ar?(assigns), do: "rtl", else: "ltr"}>
       <h1 class="text-2xl font-bold text-red-700 mb-4"><%= gettext("Audit Log") %></h1>
       <p :if={@forbidden?} class="text-gray-500"><%= gettext("You do not have permission") %></p>
-      <form :if={!@forbidden?} phx-change="filter" class="flex flex-wrap gap-2 mb-4">
+      <form :if={!@forbidden?} phx-change="filter" phx-debounce="350" class="flex flex-wrap gap-2 mb-4">
         <input
+          id="audit-q"
           name="q"
           value={@filters["q"]}
           placeholder={gettext("Search")}
@@ -328,7 +345,7 @@ defmodule FleetmsWeb.FleetOpsLive.AuditLog do
             </tr>
           </thead>
           <tbody>
-            <tr :for={r <- @rows} class="border-b">
+            <tr :for={r <- Enum.slice(@rows, (@page - 1) * @per_page, @per_page)} class="border-b">
               <td class="p-2"><%= r.inserted_at %></td>
               <td class="p-2"><%= r.user_email %></td>
               <td class="p-2"><%= r.action %></td>

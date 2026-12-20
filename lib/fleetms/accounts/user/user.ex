@@ -397,12 +397,8 @@ defmodule Fleetms.Accounts.User do
           Ash.Query.filter(
             query,
             expr(
-              trigram_similarity(first_name, ^search_query) > 0.1 or
-                trigram_similarity(last_name, ^search_query) > 0.1 or
-                trigram_similarity(user_profile.middle_name, ^search_query) > 0.3 or
-                trigram_similarity(email, ^search_query) > 0.3 or
-                trigram_similarity(role, ^search_query) > 0.3 or
-                trigram_similarity(user_profile.mobile, ^search_query) > 0.3
+              contains(first_name, ^search_query) or contains(last_name, ^search_query) or
+                contains(email, ^search_query)
             )
           )
         end
