@@ -10,6 +10,26 @@ defmodule Fleetms.Dashboard.KpiStats do
   @closed ["Closed", "Cancelled", "Resolved"]
 
   def get(tenant, actor) do
+    own_key =
+      if Fleetms.Accounts.Roles.maintenance_team?(actor && actor.roles),
+        do: :all,
+        else: actor && actor.id
+
+    key = {__MODULE__, to_string(tenant), own_key}
+    now = System.monotonic_time(:second)
+
+    case :persistent_term.get(key, nil) do
+      {at, value} when now - at < 20 ->
+        value
+
+      _ ->
+        value = compute(tenant, actor)
+        :persistent_term.put(key, {now, value})
+        value
+    end
+  end
+
+  defp compute(tenant, actor) do
     schema = to_string(tenant)
     own? = not Fleetms.Accounts.Roles.maintenance_team?(actor && actor.roles)
     issue_filter = if own?, do: "WHERE reported_by_id = $1", else: ""
@@ -146,7 +166,7 @@ defmodule Fleetms.Dashboard.KpiStats do
   defp issue_list(schema, filter, params, cond) do
     sql =
       "SELECT id::text, issue_number, title, status FROM issues " <>
-        join_filter(filter, cond) <> " ORDER BY created_at DESC LIMIT 50"
+        join_filter(filter, cond) <> " ORDER BY created_at DESC LIMIT 10"
 
     Enum.map(query(schema, sql, params), fn [id, num, title, status] ->
       %{id: id, issue_number: num, title: title, status: status}

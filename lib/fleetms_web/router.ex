@@ -54,6 +54,11 @@ defmodule FleetmsWeb.Router do
   scope "/", FleetmsWeb do
     pipe_through :browser
 
+    get "/reports/export.csv", ReportExportController, :export
+    get "/reports/export.pdf", ReportExportController, :pdf
+    get "/vehicles/import-template.csv", ReportExportController, :template
+    get "/breakdowns/import-template.csv", ReportExportController, :breakdown_template
+
     ash_authentication_live_session :user_authenticated,
       on_mount: [
         # AshAuthentication.Phoenix.LiveSession,
@@ -72,10 +77,7 @@ defmodule FleetmsWeb.Router do
       live "/notifications", FleetOpsLive.Notifications, :index
       live "/notification-settings", FleetOpsLive.NotificationSettings, :index
       live "/audit-log", FleetOpsLive.AuditLog, :index
-      get "/reports/export.csv", ReportExportController, :export
-      get "/reports/export.pdf", ReportExportController, :pdf
-      get "/vehicles/import-template.csv", ReportExportController, :template
-      get "/breakdowns/import-template.csv", ReportExportController, :breakdown_template
+      live "/audit_logs", FleetOpsLive.AuditLog, :index
       live "/fleet-vehicles/:id/history", FleetOpsLive.VehicleHistory, :index
       live "/vehicles", VehicleLive.List, :index
       live "/vehicles/filter_form", VehicleLive.List, :filter_form

@@ -60,7 +60,7 @@
           </tr>
           <%= if r.photo_urls not in [nil, []] do %>
             <tr class="border-t dark:border-gray-700"><td colspan="14" class="px-3 py-2">
-              <div class="flex gap-2 flex-wrap"><%= for url <- r.photo_urls do %><img src={url} class="h-20 w-28 object-cover rounded-lg" /><% end %></div>
+              <div class="flex gap-2 flex-wrap"><%= for url <- r.photo_urls do %><img src={url} loading="lazy" decoding="async" class="h-20 w-28 object-cover rounded-lg" /><% end %></div>
             </td></tr>
           <% end %>
         <% end %>
@@ -99,7 +99,7 @@
 
   <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5">
     <h2 class="text-lg font-bold dark:text-white mb-4"><%= if @editing, do: gettext("Edit Breakdown Report"), else: gettext("New Breakdown Report") %></h2>
-    <.form for={@form} phx-submit="save" phx-change="validate" novalidate class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <.form for={@form} phx-submit="save" id={"edit-form-#{(@editing && @editing.id) || "new"}"} phx-change="validate" novalidate class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <%= if @form_errors != [] do %>
         <div class="md:col-span-3 rounded-lg bg-red-50 border border-red-300 text-red-700 px-4 py-3 text-sm font-medium" role="alert">
           <%= for e <- @form_errors do %><div><%= e %></div><% end %>

@@ -32,7 +32,7 @@
       <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4">
         <h3 class="font-bold dark:text-white mb-2"><%= title %> <span class="text-red-600">(<%= length(items) %>)</span></h3>
         <%= for issue <- Enum.take(items, 5) do %>
-          <a href={"/issues/#{issue.id}"} class="block text-sm py-1 dark:text-gray-200 hover:text-red-600">
+          <a href={"/breakdowns?q=#{issue.issue_number}"} class="block text-sm py-1 dark:text-gray-200 hover:text-red-600">
             #<%= issue.issue_number %> — <%= issue.title %>
           </a>
         <% end %>
@@ -314,12 +314,12 @@
                       class="text-gray-500 dark:text-gray-400 hover:cursor-pointer"
                     >
                       <th class="p-4 px-4 text-sm font-normal text-left align-middle whitespace-normal border-t-0">
-                        <.link navigate={~p"/issues/#{issue}"}>
+                        <.link navigate={~p"/breakdowns"}>
                           <%= issue.title %>
                         </.link>
                       </th>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
-                        <.link navigate={~p"/issues/#{issue}"}>
+                        <.link navigate={~p"/breakdowns"}>
                           <.badge kind={:primary} label="Open" />
                         </.link>
                       </td>
@@ -377,12 +377,12 @@
                       class="text-gray-500 dark:text-gray-400 hover:cursor-pointer"
                     >
                       <th class="p-4 px-4 text-sm font-normal text-left align-middle whitespace-normal border-t-0">
-                        <.link navigate={~p"/issues/#{issue}"}>
+                        <.link navigate={~p"/breakdowns"}>
                           <%= issue.title %>
                         </.link>
                       </th>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
-                        <.link navigate={~p"/issues/#{issue}"}>
+                        <.link navigate={~p"/breakdowns"}>
                           <.badge kind={:primary} label="Open" />
                         </.link>
                       </td>
@@ -440,12 +440,12 @@
                       class="text-gray-500 dark:text-gray-400"
                     >
                       <th class="p-4 px-4 text-sm font-normal text-left align-middle whitespace-normal border-t-0">
-                        <.link navigate={~p"/issues/#{issue}"}>
+                        <.link navigate={~p"/breakdowns"}>
                           <%= issue.title %>
                         </.link>
                       </th>
                       <td class="p-4 px-4 text-xs font-medium text-gray-900 align-middle whitespace-nowrap border-t-0 dark:text-white">
-                        <.link navigate={~p"/issues/#{issue}"}>
+                        <.link navigate={~p"/breakdowns"}>
                           <.badge kind={:primary} label="Open" />
                         </.link>
                       </td>

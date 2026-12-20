@@ -36,7 +36,7 @@
   </div>
   <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-5">
     <h2 class="text-lg font-bold dark:text-white mb-4"><%= if @editing, do: gettext("Edit Invoice"), else: gettext("Add Invoice") %></h2>
-    <.form for={@form} phx-submit="save" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <.form for={@form} phx-submit="save" id={"edit-form-#{(@editing && @editing.id) || "new"}"} class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Invoice Number") %> *</label><input name="record[invoice_number]" value={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :invoice_number)} class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full" required /></div>
       <div><label class="block text-sm font-medium dark:text-gray-200 mb-1"><%= gettext("Vehicle") %></label><select name="record[vehicle_id]" phx-change="autofill_project" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white w-full"><option value=""></option>
         <%= for v <- @vehicles do %><option value={v.id} selected={FleetmsWeb.FleetOpsLive.Invoices.field_value(@form_values, @editing, :vehicle_id) == v.id}><%= v.vehicle_number || v.name %> — <%= v.license_plate %></option><% end %></select></div>

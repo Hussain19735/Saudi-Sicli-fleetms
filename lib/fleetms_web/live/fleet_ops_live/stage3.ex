@@ -2,12 +2,12 @@ defmodule FleetmsWeb.FleetOpsLive.Stage3Helpers do
   @moduledoc false
   def opts(socket), do: [tenant: socket.assigns.tenant, actor: socket.assigns.current_user]
 
-  # Bounded lists: newest 500 rows max, so a huge tenant cannot blow up
+  # Bounded lists: newest 100 rows max, so a huge tenant cannot blow up
   # memory/render time. Filters narrow further in the UI.
   def safe_read(resource, opts, load \\ []) do
     resource
     |> Ash.Query.sort(created_at: :desc)
-    |> Ash.Query.limit(500)
+    |> Ash.Query.limit(100)
     |> Ash.read!(opts)
     |> Ash.load!(load, opts)
   rescue
@@ -43,13 +43,13 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
   def categories, do: Fleetms.Enums.fault_categories()
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     {:ok,
      socket
      |> assign(
        active_link: :breakdowns,
        editing: nil,
-       filters: %{"q" => "", "status" => ""},
+       filters: %{"q" => params["q"] || "", "status" => ""},
        form_params: %{},
        form_errors: [],
        import_preview: nil,
@@ -93,6 +93,8 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
   def handle_event("vehicle_selected", %{"report" => params}, socket) do
     vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == params["vehicle_id"]))
 
+    params = Map.merge(socket.assigns.form_params, params)
+
     params =
       if vehicle && vehicle.project && blank?(params["project_name"]) &&
            blank?(params["project_number"]) do
@@ -111,6 +113,8 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
 
   def handle_event("project_selected", %{"report" => params}, socket) do
     project = Enum.find(socket.assigns.projects, &(&1.id == params["project_id"]))
+
+    params = Map.merge(socket.assigns.form_params, params)
 
     params =
       if project do
@@ -188,9 +192,18 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
     else
       params =
         params
-        |> Map.put("plate_number", params["plate_number"] || (vehicle && vehicle.license_plate))
+        |> Map.put(
+          "plate_number",
+          params["plate_number"] ||
+            (socket.assigns.editing && socket.assigns.editing.plate_number) ||
+            (vehicle && vehicle.license_plate)
+        )
         |> Map.put("date_reported", DateTime.utc_now() |> DateTime.truncate(:second))
-        |> Map.put("photo_urls", consume_photos(socket))
+        |> Map.put(
+          "photo_urls",
+          ((socket.assigns.editing && socket.assigns.editing.photo_urls) || []) ++
+            consume_photos(socket)
+        )
 
       result =
         if socket.assigns.editing do
@@ -208,8 +221,14 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
       case result do
         {:ok, saved} ->
           unless socket.assigns.editing do
-            Fleetms.Notifications.breakdown_event(socket.assigns.tenant, socket.assigns.current_user, saved, :created)
+            Fleetms.Notifications.breakdown_event(
+              socket.assigns.tenant,
+              socket.assigns.current_user,
+              saved,
+              :created
+            )
           end
+
           {:noreply,
            socket
            |> assign(editing: nil, form_params: %{}, form_errors: [])
@@ -239,10 +258,23 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
 
     case result do
       {:ok, updated} ->
-        kind = if to_string(updated.status) == "Ready for Collection", do: :ready, else: :status_changed
-        Fleetms.Notifications.breakdown_event(socket.assigns.tenant, socket.assigns.current_user, updated, kind, report && report.status)
+        kind =
+          if to_string(updated.status) == "Ready for Collection",
+            do: :ready,
+            else: :status_changed
+
+        Fleetms.Notifications.breakdown_event(
+          socket.assigns.tenant,
+          socket.assigns.current_user,
+          updated,
+          kind,
+          report && report.status
+        )
+
         {:noreply, socket |> load() |> put_flash(:info, gettext("Status updated"))}
-      _ -> {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("You do not have permission"))}
     end
   end
 
@@ -398,10 +430,9 @@ defmodule FleetmsWeb.FleetOpsLive.Breakdowns do
   end
 
   def field_value(params, editing, field) do
-    case Map.get(params || %{}, to_string(field)) do
-      nil -> (editing && Map.get(editing, field)) || ""
-      value -> value
-    end
+    if Map.has_key?(params || %{}, to_string(field)),
+      do: (params || %{})[to_string(field)] || "",
+      else: (editing && Map.get(editing, field)) || ""
   end
 
   def project_name_of(report) do
@@ -465,9 +496,15 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
   def handle_event("search", %{"q" => q}, socket), do: {:noreply, assign(socket, search: q)}
 
   def handle_event("edit", %{"id" => id}, socket),
-    do: {:noreply, assign(socket, editing: Enum.find(socket.assigns.workshops, &(&1.id == id)))}
+    do:
+      {:noreply,
+       assign(socket,
+         editing: Enum.find(socket.assigns.workshops, &(&1.id == id)),
+         form_values: %{}
+       )}
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+  def handle_event("cancel", _, socket),
+    do: {:noreply, assign(socket, editing: nil, form_values: %{})}
 
   def handle_event("save", %{"record" => params}, socket) do
     o = opts(socket)
@@ -482,8 +519,8 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
 
     case result do
       {:ok, saved} ->
-        old = socket.assigns.editing && %{"status" => to_string(socket.assigns.editing.status), "total" => to_string(socket.assigns.editing.total_amount)}
-        Fleetms.Notifications.invoice_event(socket.assigns.tenant, socket.assigns.current_user, saved, if(socket.assigns.editing, do: :updated, else: :created), old)
+        _ = saved
+
         {:noreply,
          socket
          |> assign(editing: nil, form_values: %{})
@@ -533,10 +570,9 @@ defmodule FleetmsWeb.FleetOpsLive.Workshops do
   end
 
   def field_value(values, record, field) do
-    case Map.get(values || %{}, to_string(field)) do
-      nil -> (record && Map.get(record, field)) || ""
-      v -> v
-    end
+    if Map.has_key?(values || %{}, to_string(field)),
+      do: (values || %{})[to_string(field)] || "",
+      else: (record && Map.get(record, field)) || ""
   end
 end
 
@@ -624,7 +660,15 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
     o = opts(socket)
     params = clean(params, @fields)
     vehicle = Enum.find(socket.assigns.vehicles, &(&1.id == params["vehicle_id"]))
-    params = Map.put_new(params, "plate_number", vehicle && vehicle.license_plate)
+
+    params =
+      Map.put(
+        params,
+        "plate_number",
+        params["plate_number"] || (socket.assigns.editing && socket.assigns.editing.plate_number) ||
+          (vehicle && vehicle.license_plate)
+      )
+
     {proj_name, proj_number} = project_of(socket, params["breakdown_id"], params["vehicle_id"])
 
     params =
@@ -641,8 +685,21 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
 
     case result do
       {:ok, saved} ->
-        old = socket.assigns.editing && %{"status" => to_string(socket.assigns.editing.status), "total" => to_string(socket.assigns.editing.total_amount)}
-        Fleetms.Notifications.invoice_event(socket.assigns.tenant, socket.assigns.current_user, saved, if(socket.assigns.editing, do: :updated, else: :created), old)
+        old =
+          socket.assigns.editing &&
+            %{
+              "status" => to_string(socket.assigns.editing.status),
+              "total" => to_string(socket.assigns.editing.total_amount)
+            }
+
+        Fleetms.Notifications.invoice_event(
+          socket.assigns.tenant,
+          socket.assigns.current_user,
+          saved,
+          if(socket.assigns.editing, do: :updated, else: :created),
+          old
+        )
+
         {:noreply,
          socket
          |> assign(editing: nil, form_values: %{})
@@ -671,10 +728,9 @@ defmodule FleetmsWeb.FleetOpsLive.Invoices do
   end
 
   def field_value(values, record, field) do
-    case Map.get(values || %{}, to_string(field)) do
-      nil -> (record && Map.get(record, field)) || ""
-      v -> v
-    end
+    if Map.has_key?(values || %{}, to_string(field)),
+      do: (values || %{})[to_string(field)] || "",
+      else: (record && Map.get(record, field)) || ""
   end
 
   # Project name/number from the linked breakdown first, else the vehicle.

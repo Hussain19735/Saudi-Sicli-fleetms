@@ -19,7 +19,7 @@
     <%= for e <- @cleanup_result.errors do %><p class="text-red-700 dark:text-red-300"><%= e %></p><% end %>
   </div>
 
-  <form phx-change="filter" class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+  <form phx-change="filter" phx-debounce="350" class="grid grid-cols-2 lg:grid-cols-6 gap-3">
     <input name="q" value={@filters["q"]} placeholder={gettext("Search vehicle / plate...")} class="col-span-2 lg:col-span-1 rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white" />
     <select name="status" class="rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white">
       <option value=""><%= gettext("All statuses") %></option>
@@ -48,8 +48,12 @@
 
   <p class="text-sm text-gray-600 dark:text-gray-300">
     <%= gettext("Matching vehicles") %>: <strong><bdi dir="ltr"><%= @vehicles_count %></bdi></strong>
-    <span :if={@vehicles_count > length(@vehicles)}>(<%= gettext("showing first") %> <bdi dir="ltr"><%= length(@vehicles) %></bdi>)</span>
+    · <%= gettext("Page") %> <bdi dir="ltr"><%= @page %> / <%= @total_pages %></bdi>
   </p>
+  <div class="flex gap-2" :if={@total_pages > 1}>
+    <button type="button" phx-click="page" phx-value-page={@page - 1} disabled={@page <= 1} class="px-4 py-2 rounded-lg border disabled:opacity-40 dark:text-white"><%= gettext("Previous") %></button>
+    <button type="button" phx-click="page" phx-value-page={@page + 1} disabled={@page >= @total_pages} class="px-4 py-2 rounded-lg border disabled:opacity-40 dark:text-white"><%= gettext("Next") %></button>
+  </div>
 
   <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-x-auto">
     <table class="w-full text-sm">
@@ -110,7 +114,7 @@
   <div class="grid lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl shadow p-4 md:p-6">
       <h2 class="font-bold mb-4 dark:text-white"><%= cond do @editing && @fire_trucks? -> gettext("Edit Fire Truck"); @editing -> gettext("Edit Vehicle"); @fire_trucks? -> gettext("Add Fire Truck"); true -> gettext("Add Vehicle") end %></h2>
-      <.form for={@form} phx-submit="save" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <.form for={@form} phx-submit="save" id={"edit-form-#{(@editing && @editing.id) || "new"}"} class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <%= for {field, label, type} <- [
           {:vehicle_number, "Vehicle Number", "text"}, {:license_plate, "Plate Number", "text"},
           {:manufacturer, "Manufacturer", "text"}, {:model_code, "Model", "text"},

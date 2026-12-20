@@ -11,7 +11,7 @@ defmodule FleetmsWeb.UserLive.Index do
 
   on_mount {LiveUserAuth, :user_management}
 
-  @per_page_opts [10, 20, 30, 50, 100, 250, 500]
+  @per_page_opts [10, 20, 30, 50, 100]
   @sort_by_opts [
     :created_at,
     :updated_at,

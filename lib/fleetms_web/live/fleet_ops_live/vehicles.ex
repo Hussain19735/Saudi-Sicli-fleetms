@@ -10,6 +10,7 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   alias Fleetms.VehicleManagement.Vehicle
 
   @statuses [:Active, :Maintenance, :"Out-of-Service", :Sold, :Transferred]
+  @page_size 50
 
   def statuses, do: @statuses
 
@@ -32,7 +33,8 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
        cleanup_preview: nil,
        cleanup_result: nil,
        cleanup_running: false,
-       pending_delete: nil
+       pending_delete: nil,
+       page: page_param(params)
      )
      |> allow_upload(:import_file,
        accept: ~w(.csv .xlsx),
@@ -69,16 +71,56 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     opts = [tenant: tenant, actor: actor]
     query = vehicle_query(filters, fire_trucks?)
 
+    count = Ash.count!(query, opts)
+    page = socket.assigns.page |> max(1) |> min(max(ceil(count / @page_size), 1))
+
     vehicles =
       query
-      |> Ash.Query.sort(created_at: :desc)
-      |> Ash.Query.limit(500)
+      |> Ash.Query.select([
+        :id,
+        :name,
+        :type,
+        :vehicle_number,
+        :license_plate,
+        :manufacturer,
+        :model_code,
+        :year,
+        :mileage,
+        :branch,
+        :owner_source,
+        :notes,
+        :status,
+        :project_id,
+        :city_id,
+        :driver_id,
+        :project_name,
+        :project_number,
+        :project_manager_name,
+        :project_manager_mobile,
+        :insurance_expiry_date,
+        :registration_expiry_date,
+        :inspection_expiry_date,
+        :created_at
+      ])
+      |> Ash.Query.sort(created_at: :desc, id: :desc)
+      |> Ash.Query.limit(@page_size)
+      |> Ash.Query.offset((page - 1) * @page_size)
       |> Ash.read!(opts)
-      |> Ash.load!([:project, :city, :driver], opts)
+      |> Ash.load!(
+        [
+          project: [:id, :name, :project_code, :mobile],
+          city: [:id, :name_ar, :name_en],
+          driver: [:id, :name]
+        ],
+        opts
+      )
 
     assign(socket,
       vehicles: vehicles,
-      vehicles_count: Ash.count!(query, opts),
+      page: page,
+      page_size: @page_size,
+      total_pages: max(ceil(count / @page_size), 1),
+      vehicles_count: count,
       key_company_count:
         vehicle_query(%{"owner_source" => "key_company"}, fire_trucks?)
         |> Ash.count!(opts)
@@ -186,12 +228,27 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   end
 
   defp safe(resource, opts) do
-    resource |> Ash.Query.limit(500) |> Ash.read!(opts)
+    fields =
+      case resource do
+        City -> [:id, :name_ar, :name_en, :code]
+        Project -> [:id, :name, :project_code, :mobile]
+        Driver -> [:id, :name]
+        _ -> [:id]
+      end
+
+    resource |> Ash.Query.select(fields) |> Ash.Query.limit(500) |> Ash.read!(opts)
   rescue
     _ -> []
   end
 
   @filter_keys ~w(q status project_id city_id driver_id owner_source)
+
+  defp page_param(params) do
+    case Integer.parse(to_string(params["page"] || "1")) do
+      {n, _} when n > 0 -> n
+      _ -> 1
+    end
+  end
 
   defp filter_params(params),
     do: params |> Map.take(@filter_keys) |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
@@ -202,23 +259,31 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     # mount ignored params so shared/bookmarked filter links did nothing.
     filters = filter_params(params)
 
-    if filters == socket.assigns.filters do
+    page = page_param(params)
+
+    if filters == socket.assigns.filters and page == socket.assigns.page do
       {:noreply, socket}
     else
-      {:noreply, socket |> assign(filters: filters) |> load_vehicles()}
+      {:noreply, socket |> assign(filters: filters, page: page) |> load_vehicles()}
     end
   end
 
   @impl true
   def handle_event("filter", params, socket) do
-    {:noreply, socket |> assign(filters: filter_params(params)) |> load_vehicles()}
+    {:noreply, socket |> assign(filters: filter_params(params), page: 1) |> load_vehicles()}
+  end
+
+  def handle_event("page", %{"page" => page}, socket) do
+    {:noreply, socket |> assign(page: page_param(%{"page" => page})) |> load_vehicles()}
   end
 
   def handle_event("edit", %{"id" => id}, socket) do
-    {:noreply, assign(socket, editing: Enum.find(socket.assigns.vehicles, &(&1.id == id)))}
+    {:noreply,
+     assign(socket, editing: Enum.find(socket.assigns.vehicles, &(&1.id == id)), form_values: %{})}
   end
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+  def handle_event("cancel", _, socket),
+    do: {:noreply, assign(socket, editing: nil, form_values: %{})}
 
   def handle_event("delete", %{"id" => id}, socket) do
     %{tenant: tenant, current_user: actor} = socket.assigns
@@ -458,11 +523,22 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
     |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
     |> Map.put(
       "type",
-      if(socket.assigns.fire_trucks?, do: "Fire Truck", else: params["type"] || "Pickup Truck")
+      if(socket.assigns.fire_trucks?,
+        do: "Fire Truck",
+        else:
+          params["type"] || (socket.assigns.editing && to_string(socket.assigns.editing.type)) ||
+            "Pickup Truck"
+      )
     )
     |> then(fn p ->
       if p["name"] in [nil, ""],
-        do: Map.put(p, "name", p["vehicle_number"] || p["license_plate"] || "Vehicle"),
+        do:
+          Map.put(
+            p,
+            "name",
+            (socket.assigns.editing && socket.assigns.editing.name) || p["vehicle_number"] ||
+              p["license_plate"] || "Vehicle"
+          ),
         else: p
     end)
   end
@@ -725,10 +801,9 @@ defmodule FleetmsWeb.FleetOpsLive.Vehicles do
   defp match_filter(want, got), do: to_string(want) == to_string(got)
 
   def val(values, record, field) do
-    case Map.get(values || %{}, to_string(field)) do
-      nil -> (record && Map.get(record, field)) || ""
-      v -> v
-    end
+    if Map.has_key?(values || %{}, to_string(field)),
+      do: (values || %{})[to_string(field)] || "",
+      else: (record && Map.get(record, field)) || ""
   end
 
   def expiry_badge(nil), do: {"—", "bg-gray-100 text-gray-600"}

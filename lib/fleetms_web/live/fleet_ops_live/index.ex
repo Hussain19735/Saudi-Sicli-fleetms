@@ -67,7 +67,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
     records =
       cfg.resource
-      |> Ash.Query.limit(500)
+      |> Ash.Query.limit(100)
       |> Ash.read!(opts)
       |> Ash.load!([:city, :project, :vehicle] |> Enum.filter(&(&1 in loadable(kind))), opts)
 
@@ -86,7 +86,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   defp loadable(_), do: []
 
   defp safe_read(resource, opts) do
-    resource |> Ash.Query.limit(500) |> Ash.read!(opts)
+    resource |> Ash.Query.limit(100) |> Ash.read!(opts)
   rescue
     _ -> []
   end
@@ -177,9 +177,8 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   def cell(record, field), do: Map.get(record, field)
 
   def field_value(values, record, field) do
-    case Map.get(values || %{}, to_string(field)) do
-      nil -> (record && Map.get(record, field)) || ""
-      v -> v
-    end
+    if Map.has_key?(values || %{}, to_string(field)),
+      do: (values || %{})[to_string(field)] || "",
+      else: (record && Map.get(record, field)) || ""
   end
 end

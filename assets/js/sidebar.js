@@ -8,8 +8,8 @@ export default function sidebarInitJs() {
       if (expand) {
           sidebarEl.classList.add('lg:w-64');
           sidebarEl.classList.remove('lg:w-16');
-          mainContentEl.classList.add('lg:ml-64');
-          mainContentEl.classList.remove('lg:ml-16');
+          mainContentEl.classList.add('lg:ms-64');
+          mainContentEl.classList.remove('lg:ms-16');
 
           document.querySelectorAll('#' + sidebarEl.getAttribute('id') + ' [sidebar-toggle-item]').forEach(sidebarToggleEl => {
               sidebarToggleEl.classList.remove('lg:hidden');
@@ -28,8 +28,8 @@ export default function sidebarInitJs() {
       } else {
           sidebarEl.classList.remove('lg:w-64');
           sidebarEl.classList.add('lg:w-16');
-          mainContentEl.classList.remove('lg:ml-64');
-          mainContentEl.classList.add('lg:ml-16');
+          mainContentEl.classList.remove('lg:ms-64');
+          mainContentEl.classList.add('lg:ms-16');
           document.querySelectorAll('#' + sidebarEl.getAttribute('id') + ' [sidebar-toggle-item]').forEach(sidebarToggleEl => {
               sidebarToggleEl.classList.add('lg:hidden');
               sidebarToggleEl.classList.add('lg:absolute');

@@ -4,8 +4,12 @@ defmodule FleetmsWeb.LocaleController do
   def update(conn, %{"locale" => locale}) when locale in ["ar", "en"] do
     return_to =
       case get_req_header(conn, "referer") do
-        [referer | _] -> URI.parse(referer).path || "/"
-        _ -> "/"
+        [referer | _] ->
+          (URI.parse(referer).path || "/") <>
+            if(URI.parse(referer).query, do: "?" <> URI.parse(referer).query, else: "")
+
+        _ ->
+          if(conn.assigns[:current_user], do: "/dashboard", else: "/")
       end
 
     conn

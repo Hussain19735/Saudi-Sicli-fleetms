@@ -86,3 +86,41 @@ window.addEventListener("phx:create_download_link", (event) => {
     link.click()
     document.body.removeChild(link)
 })
+
+
+// Immediate tactile feedback + double-click guard for every button/link.
+// LiveView phx-click/phx-submit already disable some controls; this covers
+// plain navigation and gives a visible pressed/loading state on first tap.
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("button, a[href], [role='button']");
+  if (!el || el.closest("[data-dropdown-toggle], a[href^='/locale/']") || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+  if (el.dataset.busy === "1") { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  el.dataset.busy = "1";
+  el.classList.add("is-pressed");
+  window.setTimeout(() => { delete el.dataset.busy; el.classList.remove("is-pressed"); }, 1200);
+}, true);
+document.addEventListener("submit", (event) => {
+  const btn = event.submitter;
+  if (btn) { btn.classList.add("is-pressed"); btn.setAttribute("aria-busy", "true"); }
+}, true);
+window.addEventListener("phx:page-loading-stop", () => {
+  document.querySelectorAll(".is-pressed").forEach((el) => { el.classList.remove("is-pressed"); delete el.dataset.busy; el.removeAttribute("aria-busy"); });
+});
+
+
+// User menu + mobile sidebar: own handlers (Flowbite init is lost after LiveView patches)
+document.addEventListener("click", (event) => {
+  const btn = event.target.closest("#user-menu-button-2");
+  const menu = document.getElementById("dropdown-2");
+  if (btn && menu) {
+    event.preventDefault();
+    const open = menu.classList.toggle("hidden") === false;
+    btn.setAttribute("aria-expanded", String(open));
+    return;
+  }
+  if (menu && !event.target.closest("#dropdown-2")) menu.classList.add("hidden");
+  if (event.target.closest("#sidebar a")) {
+    document.getElementById("sidebar")?.classList.add("hidden");
+    document.getElementById("sidebarBackdrop")?.classList.add("hidden");
+  }
+});

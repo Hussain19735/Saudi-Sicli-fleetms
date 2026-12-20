@@ -263,7 +263,7 @@ defmodule FleetmsWeb.LayoutComponents do
             <ul class="flex flex-col mt-4 font-medium lg:flex-row lg:space-x-8 lg:mt-0">
               <li>
                 <a
-                  href="#"
+                  href="/notifications"
                   class="block py-2 pr-4 pl-3 text-primary-600 border-b border-gray-100 hover:bg-gray-50 lg:hover:bg-transparent lg:border-0 lg:hover:text-primary-700 lg:p-0 dark:text-primary-500 lg:dark:hover:text-white dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent dark:border-gray-700"
                   aria-current="page"
                 >
@@ -272,7 +272,7 @@ defmodule FleetmsWeb.LayoutComponents do
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/about"
                   class="block py-2 pr-4 pl-3 text-gray-700 border-b border-gray-100 hover:bg-gray-50 lg:hover:bg-transparent lg:border-0 lg:hover:text-primary-700 lg:p-0 dark:text-gray-400 lg:dark:hover:text-white dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent dark:border-gray-700"
                 >
                   Features
@@ -280,7 +280,7 @@ defmodule FleetmsWeb.LayoutComponents do
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/about"
                   class="block py-2 pr-4 pl-3 text-gray-700 border-b border-gray-100 hover:bg-gray-50 lg:hover:bg-transparent lg:border-0 lg:hover:text-primary-700 lg:p-0 dark:text-gray-400 lg:dark:hover:text-white dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent dark:border-gray-700"
                 >
                   Contact
@@ -288,7 +288,7 @@ defmodule FleetmsWeb.LayoutComponents do
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/about"
                   class="block py-2 pr-4 pl-3 text-gray-700 border-b border-gray-100 hover:bg-gray-50 lg:hover:bg-transparent lg:border-0 lg:hover:text-primary-700 lg:p-0 dark:text-gray-400 lg:dark:hover:text-white dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent dark:border-gray-700"
                 >
                   Blog
@@ -313,8 +313,8 @@ defmodule FleetmsWeb.LayoutComponents do
       class="fixed z-30 w-full bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700"
     >
       <div class="py-3 px-3 lg:px-5 lg:pl-3">
-        <div class="flex justify-between items-center">
-          <div class="flex justify-start items-center">
+        <div class="flex justify-between items-center gap-1 sm:gap-2 min-w-0">
+          <div class="flex justify-start items-center min-w-0">
             <button
               id="toggleSidebar"
               aria-expanded="true"
@@ -370,13 +370,13 @@ defmodule FleetmsWeb.LayoutComponents do
                 </path>
               </svg>
             </button>
-            <.link href={~p"/dashboard"} class="flex mr-14">
+            <.link href={~p"/dashboard"} class="flex shrink-0">
               <.company_brand locale={assigns[:locale] || "ar"} class="h-10" />
             </.link>
             <.language_switcher locale={assigns[:locale] || "ar"} />
-            <form action="#" method="GET" class="hidden lg:block lg:pl-2">
+            <form action="/fleet-vehicles" method="GET" class="hidden lg:block lg:pl-2 min-w-0">
               <label for="topbar-search" class="sr-only">Search</label>
-              <div class="relative mt-1 lg:w-96">
+              <div class="relative mt-1 lg:w-64 2xl:w-96">
                 <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
                   <svg
                     class="w-5 h-5 text-gray-500 dark:text-gray-400"
@@ -394,7 +394,7 @@ defmodule FleetmsWeb.LayoutComponents do
                 </div>
                 <input
                   type="text"
-                  name="email"
+                  name="q"
                   id="topbar-search"
                   class="bg-gray-50 border border-gray-300 text-gray-900 sm:text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full pl-10 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
                   placeholder="Search"
@@ -402,7 +402,7 @@ defmodule FleetmsWeb.LayoutComponents do
               </div>
             </form>
           </div>
-          <div class="flex items-center">
+          <div class="flex items-center shrink-0">
             <button
               id="toggleSidebarMobileSearch"
               type="button"
@@ -473,7 +473,7 @@ defmodule FleetmsWeb.LayoutComponents do
               </div>
 
               <a
-                href="#"
+                href="/about"
                 class="block py-2 text-base font-normal text-center text-gray-900 bg-gray-50 hover:bg-gray-100 dark:bg-gray-700 dark:text-white dark:hover:underline"
               >
                 <div class="inline-flex items-center ">
@@ -537,14 +537,14 @@ defmodule FleetmsWeb.LayoutComponents do
               <div class="tooltip-arrow" data-popper-arrow></div>
             </div>
 
-            <div class="flex items-center ml-3">
+            <div class="flex items-center ml-3 relative">
               <div>
                 <button
                   type="button"
                   class="flex text-sm bg-gray-800 rounded-full focus:ring-4 focus:ring-gray-300 dark:focus:ring-gray-600"
                   id="user-menu-button-2"
                   aria-expanded="false"
-                  data-dropdown-toggle="dropdown-2"
+                  
                 >
                   <span class="sr-only">Open user menu</span>
                   <img
@@ -561,7 +561,7 @@ defmodule FleetmsWeb.LayoutComponents do
               </div>
 
               <div
-                class="hidden z-50 my-4 text-base list-none bg-white rounded divide-y divide-gray-100 shadow dark:bg-gray-700 dark:divide-gray-600"
+                class="hidden absolute end-0 top-full mt-2 w-56 z-50 text-base list-none bg-white rounded divide-y divide-gray-100 shadow dark:bg-gray-700 dark:divide-gray-600"
                 id="dropdown-2"
               >
                 <div class="py-3 px-4" role="none">
@@ -631,12 +631,12 @@ defmodule FleetmsWeb.LayoutComponents do
       class="flex hidden fixed top-0 start-0 z-20 flex-col flex-shrink-0 pt-16 w-64 h-full duration-75 lg:flex transition-width"
       aria-label="Sidebar"
     >
-      <div class="flex relative flex-col flex-1 pt-0 min-h-0 bg-white border-r border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+      <div class="flex relative flex-col flex-1 pt-0 min-h-0 bg-white border-e border-gray-200 dark:bg-gray-800 dark:border-gray-700">
         <div class="flex overflow-y-auto flex-col flex-1 pt-5 pb-4">
           <div class="flex-1 px-3 space-y-1 bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
             <ul class="pb-2 space-y-2">
               <li>
-                <form action="#" method="GET" class="lg:hidden">
+                <form action="/fleet-vehicles" method="GET" class="lg:hidden">
                   <label for="mobile-search" class="sr-only">Search</label>
                   <div class="relative">
                     <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
@@ -656,7 +656,7 @@ defmodule FleetmsWeb.LayoutComponents do
                     </div>
                     <input
                       type="text"
-                      name="email"
+                      name="q"
                       id="mobile-search"
                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full pl-10 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-gray-200 dark:focus:ring-primary-500 dark:focus:border-primary-500"
                       placeholder="Search"
@@ -677,7 +677,7 @@ defmodule FleetmsWeb.LayoutComponents do
                 >
                   <i class="fa-solid fa-chart-pie w-6 h-8 text-xl text-gray-500 transition duration-75 group-hover:text-gray-900 dark:text-gray-400 dark:group-hover:text-white">
                   </i>
-                  <span class="ml-3" sidebar-toggle-item><%= gettext("Dashboard") %></span>
+                  <span class="ms-3" sidebar-toggle-item><%= gettext("Dashboard") %></span>
                 </.link>
               </li>
               <%= for {path, label, icon} <- [
@@ -702,7 +702,7 @@ defmodule FleetmsWeb.LayoutComponents do
                   >
                     <i class={"fa-solid #{icon} w-6 h-8 text-xl text-gray-500 dark:text-gray-400"}>
                     </i>
-                    <span class="ml-3" sidebar-toggle-item><%= label %></span>
+                    <span class="ms-3" sidebar-toggle-item><%= label %></span>
                   </.link>
                 </li>
               <% end %>
@@ -739,7 +739,7 @@ defmodule FleetmsWeb.LayoutComponents do
       <ul class="flex flex-wrap items-center mb-6 space-y-1 md:mb-0">
         <li>
           <a
-            href="#"
+            href="/about"
             class="mr-4 text-sm font-normal text-gray-500 hover:underline md:mr-6 dark:text-gray-400"
           >
             Terms
@@ -748,7 +748,7 @@ defmodule FleetmsWeb.LayoutComponents do
         </li>
         <li>
           <a
-            href="#"
+            href="/about"
             class="mr-4 text-sm font-normal text-gray-500 hover:underline md:mr-6 dark:text-gray-400"
           >
             Privacy
@@ -757,7 +757,7 @@ defmodule FleetmsWeb.LayoutComponents do
         </li>
         <li>
           <a
-            href="#"
+            href="/about"
             class="mr-4 text-sm font-normal text-gray-500 hover:underline md:mr-6 dark:text-gray-400"
           >
             Licensing
@@ -765,7 +765,7 @@ defmodule FleetmsWeb.LayoutComponents do
         </li>
         <li>
           <a
-            href="#"
+            href="/about"
             class="mr-4 text-sm font-normal text-gray-500 hover:underline md:mr-6 dark:text-gray-400"
           >
             Cookie
@@ -773,7 +773,7 @@ defmodule FleetmsWeb.LayoutComponents do
           </a>
         </li>
         <li>
-          <a href="#" class="text-sm font-normal text-gray-500 hover:underline dark:text-gray-400">
+          <a href="/about" class="text-sm font-normal text-gray-500 hover:underline dark:text-gray-400">
             Contact
           </a>
         </li>

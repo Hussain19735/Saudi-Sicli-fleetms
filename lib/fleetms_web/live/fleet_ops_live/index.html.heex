@@ -13,7 +13,7 @@
     <h2 class="font-bold mb-4 dark:text-white">
       <%= if @editing, do: gettext("Edit"), else: gettext("Add New") %> — <%= Gettext.gettext(FleetmsWeb.Gettext, cfg.title) %>
     </h2>
-    <.form for={@form} phx-submit="save" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <.form for={@form} phx-submit="save" id={"edit-form-#{(@editing && @editing.id) || "new"}"} class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <%= for {field, label, type} <- cfg.fields do %>
         <div>
           <label class="block text-sm font-medium mb-1 dark:text-gray-200"><%= Gettext.gettext(FleetmsWeb.Gettext, label) %></label>

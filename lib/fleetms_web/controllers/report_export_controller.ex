@@ -4,7 +4,7 @@ defmodule FleetmsWeb.ReportExportController do
 
   def export(conn, params) do
     user = conn.assigns[:current_user]
-    tenant = get_session(conn, :tenant)
+    tenant = get_session(conn, :tenant) || (user && "fleetms_org_#{user.organization_id}")
 
     if user && tenant do
       type = params["type"] || "vehicles"
@@ -25,7 +25,7 @@ defmodule FleetmsWeb.ReportExportController do
 
   def pdf(conn, params) do
     user = conn.assigns[:current_user]
-    tenant = get_session(conn, :tenant)
+    tenant = get_session(conn, :tenant) || (user && "fleetms_org_#{user.organization_id}")
 
     if user && tenant do
       type = if params["type"] in Fleetms.Reports.types(), do: params["type"], else: "vehicles"
