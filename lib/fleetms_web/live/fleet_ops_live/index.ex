@@ -93,7 +93,7 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
       form: to_form(%{}, as: "record"),
       import_form: to_form(%{}, as: "import"),
       can_import?:
-        kind == :drivers and
+        kind in [:drivers, :projects] and
           Fleetms.Accounts.Roles.maintenance_team?(actor && actor.roles)
     )
   end
@@ -151,14 +151,13 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     end
   end
 
-
   def handle_event("validate_import", _params, socket), do: {:noreply, socket}
 
   def handle_event("preview_import", _params, socket) do
     if socket.assigns.can_import? do
       result =
         consume_uploaded_entries(socket, :import_file, fn %{path: path}, entry ->
-          {:ok, Fleetms.DriverImport.parse(entry.client_name, File.read!(path))}
+          {:ok, import_module(socket.assigns.kind).parse(entry.client_name, File.read!(path))}
         end)
         |> List.first()
 
@@ -192,18 +191,27 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
         # Vehicle lookup must cover the whole register (1,600+), not the
         # 100 shown in the form dropdown, or late vehicles never link.
-        vehicles =
-          Vehicle
-          |> Ash.Query.select([:id, :vehicle_number, :license_plate, :name])
-          |> Ash.read!(opts)
+        lookups =
+          case socket.assigns.kind do
+            :projects ->
+              %{cities: socket.assigns.cities}
 
-        lookups = %{
-          cities: socket.assigns.cities,
-          projects: socket.assigns.projects,
-          vehicles: vehicles
-        }
+            _ ->
+              # Vehicle lookup must cover the whole register (1,600+), not the
+              # 100 shown in the form dropdown, or late vehicles never link.
+              vehicles =
+                Vehicle
+                |> Ash.Query.select([:id, :vehicle_number, :license_plate, :name])
+                |> Ash.read!(opts)
 
-        result = Fleetms.DriverImport.import_rows(rows, tenant, actor, lookups)
+              %{
+                cities: socket.assigns.cities,
+                projects: socket.assigns.projects,
+                vehicles: vehicles
+              }
+          end
+
+        result = import_module(socket.assigns.kind).import_rows(rows, tenant, actor, lookups)
 
         {:noreply,
          socket
@@ -217,9 +225,8 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
   end
 
   def handle_event("import_csv", %{"import" => %{"csv" => csv}}, socket) do
-
     if socket.assigns.can_import? do
-      case Fleetms.DriverImport.parse("drivers.csv", csv || "") do
+      case import_module(socket.assigns.kind).parse("import.csv", csv || "") do
         {:ok, rows} ->
           socket = assign(socket, import_preview: rows)
           handle_event("confirm_import", %{}, socket)
@@ -245,6 +252,9 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
       _ -> {:noreply, put_flash(socket, :error, gettext("You do not have permission to delete"))}
     end
   end
+
+  defp import_module(:projects), do: Fleetms.ProjectImport
+  defp import_module(_), do: Fleetms.DriverImport
 
   defp clean(params, cfg) do
     allowed = Enum.map(cfg.fields, fn {f, _, _} -> Atom.to_string(f) end)
@@ -296,7 +306,13 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
     project: "Project",
     vehicle: "Assigned Vehicle"
   }
-  def column_label(col), do: Map.get(@column_labels, col, col |> to_string() |> String.replace("_", " ") |> String.capitalize())
+  def column_label(col),
+    do:
+      Map.get(
+        @column_labels,
+        col,
+        col |> to_string() |> String.replace("_", " ") |> String.capitalize()
+      )
 
   def cell(record, :city), do: rel_name(record, :city, :name_ar)
   def cell(record, :project), do: rel_name(record, :project, :name)
@@ -310,7 +326,6 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
         nil
     end
   end
-
 
   def cell(record, field), do: Map.get(record, field)
 

@@ -1026,3 +1026,12 @@ msgstr "سائق جاهز للاستيراد"
 
 msgid "You do not have permission to import"
 msgstr "ليس لديك صلاحية الاستيراد"
+
+msgid "Import Projects (Excel/CSV)"
+msgstr "استيراد المشاريع (Excel/CSV)"
+
+msgid "Upload an Excel (.xlsx) or CSV file with many projects. You will preview before importing."
+msgstr "ارفع ملف Excel ‏(.xlsx) أو CSV فيه مشاريع كثيرة. ستعاين قبل الاستيراد."
+
+msgid "projects ready to import"
+msgstr "مشروع جاهز للاستيراد"

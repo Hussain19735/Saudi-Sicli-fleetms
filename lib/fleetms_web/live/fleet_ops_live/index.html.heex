@@ -58,18 +58,22 @@
   </div>
 
   <div :if={@can_import?} class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 md:p-6">
-    <h2 class="font-bold mb-2 dark:text-white"><%= gettext("Import Drivers (Excel/CSV)") %></h2>
-    <p class="text-sm text-gray-500 mb-3"><%= gettext("Upload an Excel (.xlsx) or CSV file with many drivers. You will preview before importing.") %></p>
-    <a href="/drivers/import-template.csv" class="inline-block mb-3 text-red-600 font-medium"><%= gettext("Download import template") %></a>
+    <h2 class="font-bold mb-2 dark:text-white"><%= if @kind == :projects, do: gettext("Import Projects (Excel/CSV)"), else: gettext("Import Drivers (Excel/CSV)") %></h2>
+    <p class="text-sm text-gray-500 mb-3"><%= if @kind == :projects, do: gettext("Upload an Excel (.xlsx) or CSV file with many projects. You will preview before importing."), else: gettext("Upload an Excel (.xlsx) or CSV file with many drivers. You will preview before importing.") %></p>
+    <a href={if @kind == :projects, do: "/projects/import-template.csv", else: "/drivers/import-template.csv"} class="inline-block mb-3 text-red-600 font-medium"><%= gettext("Download import template") %></a>
     <.form for={@import_form} phx-submit="preview_import" phx-change="validate_import">
       <.live_file_input upload={@uploads.import_file} class="w-full text-sm dark:text-gray-200" />
       <button class="mt-3 bg-gray-900 dark:bg-red-600 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Preview file") %></button>
     </.form>
     <div :if={@import_preview} class="mt-3 text-sm dark:text-gray-200">
-      <p class="font-medium"><%= length(@import_preview) %> <%= gettext("drivers ready to import") %></p>
+      <p class="font-medium"><%= length(@import_preview) %> <%= if @kind == :projects, do: gettext("projects ready to import"), else: gettext("drivers ready to import") %></p>
       <ul class="mt-1 max-h-32 overflow-auto">
         <%= for row <- Enum.take(@import_preview, 10) do %>
-          <li><%= row[:name] %> — <%= row[:employee_number] %> — <%= row[:mobile] %> — <%= row[:city] %> — <%= row[:project] %> — <%= row[:vehicle] %></li>
+          <%= if @kind == :projects do %>
+            <li><%= row[:project_code] %> — <%= row[:name] %> — <%= row[:city] %> — <%= row[:contact_person] %> — <%= row[:email] %> — <%= row[:mobile] %> — <%= row[:status] %></li>
+          <% else %>
+            <li><%= row[:name] %> — <%= row[:employee_number] %> — <%= row[:mobile] %> — <%= row[:city] %> — <%= row[:project] %> — <%= row[:vehicle] %></li>
+          <% end %>
         <% end %>
       </ul>
       <button phx-click="confirm_import" class="mt-3 bg-green-700 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Confirm import") %></button>
@@ -77,7 +81,7 @@
     <details class="mt-4">
       <summary class="text-sm text-gray-500 cursor-pointer"><%= gettext("Or paste CSV content") %></summary>
       <.form for={@import_form} phx-submit="import_csv">
-        <textarea name="import[csv]" rows="8" dir="ltr" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white text-xs" placeholder="name,employee_number,mobile,city,project,vehicle"></textarea>
+        <textarea name="import[csv]" rows="8" dir="ltr" class="w-full rounded-lg border-gray-300 dark:bg-gray-700 dark:text-white text-xs" placeholder={if @kind == :projects, do: "project_code,name,city,contact_person,email,mobile,status", else: "name,employee_number,mobile,city,project,vehicle"}></textarea>
         <button class="mt-3 bg-gray-900 dark:bg-red-600 text-white font-bold px-5 py-2.5 rounded-lg"><%= gettext("Import") %></button>
       </.form>
     </details>
