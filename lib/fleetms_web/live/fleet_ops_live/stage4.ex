@@ -266,11 +266,6 @@ defmodule FleetmsWeb.FleetOpsLive.NotificationSettings do
             </tr>
           </tbody>
         </table>
-        <div :if={length(@rows) > @per_page} class="flex items-center justify-between p-3 text-sm dark:text-gray-200">
-          <button phx-click="page" phx-value-page={@page - 1} disabled={@page <= 1} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Previous") %></button>
-          <span><%= gettext("Page") %> <%= @page %> / <%= ceil(length(@rows) / @per_page) %> — <%= length(@rows) %> <%= gettext("records") %></span>
-          <button phx-click="page" phx-value-page={@page + 1} disabled={@page >= ceil(length(@rows) / @per_page)} class="px-3 py-1.5 rounded border disabled:opacity-40"><%= gettext("Next") %></button>
-        </div>
       </div>
     </div>
     """
