@@ -56,7 +56,20 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
 
     {:ok,
      socket
-     |> assign(kind: kind, active_link: kind, editing: nil, search: "", form_values: %{})
+     |> assign(
+       kind: kind,
+       active_link: kind,
+       editing: nil,
+       search: "",
+       form_values: %{},
+       import_preview: nil,
+       import_result: nil
+     )
+     |> allow_upload(:import_file,
+       accept: ~w(.csv .xlsx),
+       max_entries: 1,
+       max_file_size: 10_000_000
+     )
      |> load()}
   end
 
@@ -77,7 +90,11 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
       cities: safe_read(City, opts),
       projects: safe_read(Project, opts),
       vehicles: safe_read(Vehicle, opts),
-      form: to_form(%{}, as: "record")
+      form: to_form(%{}, as: "record"),
+      import_form: to_form(%{}, as: "import"),
+      can_import?:
+        kind == :drivers and
+          Fleetms.Accounts.Roles.maintenance_team?(actor && actor.roles)
     )
   end
 
@@ -131,6 +148,90 @@ defmodule FleetmsWeb.FleetOpsLive.Index do
          socket
          |> assign(form_values: params)
          |> put_flash(:error, FleetmsWeb.FriendlyErrors.message(error, params))}
+    end
+  end
+
+
+  def handle_event("validate_import", _params, socket), do: {:noreply, socket}
+
+  def handle_event("preview_import", _params, socket) do
+    if socket.assigns.can_import? do
+      result =
+        consume_uploaded_entries(socket, :import_file, fn %{path: path}, entry ->
+          {:ok, Fleetms.DriverImport.parse(entry.client_name, File.read!(path))}
+        end)
+        |> List.first()
+
+      case result do
+        {:ok, rows} ->
+          {:noreply,
+           socket
+           |> assign(import_preview: rows, import_result: nil)
+           |> put_flash(:info, gettext("Preview ready. Review then confirm import"))}
+
+        {:error, msg} ->
+          {:noreply, put_flash(socket, :error, msg)}
+
+        _ ->
+          {:noreply, put_flash(socket, :error, gettext("Choose a CSV or Excel file first"))}
+      end
+    else
+      {:noreply, put_flash(socket, :error, gettext("You do not have permission to import"))}
+    end
+  end
+
+  def handle_event("confirm_import", _params, socket) do
+    %{tenant: tenant, current_user: actor, import_preview: rows} = socket.assigns
+
+    cond do
+      not socket.assigns.can_import? ->
+        {:noreply, put_flash(socket, :error, gettext("You do not have permission to import"))}
+
+      rows ->
+        opts = [tenant: tenant, actor: actor]
+
+        # Vehicle lookup must cover the whole register (1,600+), not the
+        # 100 shown in the form dropdown, or late vehicles never link.
+        vehicles =
+          Vehicle
+          |> Ash.Query.select([:id, :vehicle_number, :license_plate, :name])
+          |> Ash.read!(opts)
+
+        lookups = %{
+          cities: socket.assigns.cities,
+          projects: socket.assigns.projects,
+          vehicles: vehicles
+        }
+
+        result = Fleetms.DriverImport.import_rows(rows, tenant, actor, lookups)
+
+        {:noreply,
+         socket
+         |> assign(import_preview: nil, import_result: result)
+         |> load()
+         |> put_flash(:info, gettext("Import finished"))}
+
+      true ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("import_csv", %{"import" => %{"csv" => csv}}, socket) do
+
+    if socket.assigns.can_import? do
+      case Fleetms.DriverImport.parse("drivers.csv", csv || "") do
+        {:ok, rows} ->
+          socket = assign(socket, import_preview: rows)
+          handle_event("confirm_import", %{}, socket)
+
+        {:error, msg} ->
+          {:noreply,
+           socket
+           |> assign(import_result: %{created: 0, errors: [msg]})
+           |> put_flash(:error, msg)}
+      end
+    else
+      {:noreply, put_flash(socket, :error, gettext("You do not have permission to import"))}
     end
   end
 

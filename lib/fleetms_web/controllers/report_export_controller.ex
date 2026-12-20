@@ -69,6 +69,9 @@ defmodule FleetmsWeb.ReportExportController do
   def breakdown_template(conn, _params),
     do: send_template(conn, "breakdown", Fleetms.BreakdownImport.template_csv())
 
+  def driver_template(conn, _params),
+    do: send_template(conn, "driver", Fleetms.DriverImport.template_csv())
+
   defp send_template(conn, name, csv) do
     if conn.assigns[:current_user] do
       conn

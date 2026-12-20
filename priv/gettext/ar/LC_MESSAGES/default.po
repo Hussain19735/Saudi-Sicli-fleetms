@@ -1014,3 +1014,15 @@ msgstr "إنشاء حساب"
 
 msgid "Demo"
 msgstr "تجريبي"
+
+msgid "Import Drivers (Excel/CSV)"
+msgstr "استيراد السائقين (Excel/CSV)"
+
+msgid "Upload an Excel (.xlsx) or CSV file with many drivers. You will preview before importing."
+msgstr "ارفع ملف Excel ‏(.xlsx) أو CSV فيه سائقون كثيرون. ستعاين قبل الاستيراد."
+
+msgid "drivers ready to import"
+msgstr "سائق جاهز للاستيراد"
+
+msgid "You do not have permission to import"
+msgstr "ليس لديك صلاحية الاستيراد"

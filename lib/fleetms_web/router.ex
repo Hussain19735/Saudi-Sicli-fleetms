@@ -58,6 +58,7 @@ defmodule FleetmsWeb.Router do
     get "/reports/export.pdf", ReportExportController, :pdf
     get "/vehicles/import-template.csv", ReportExportController, :template
     get "/breakdowns/import-template.csv", ReportExportController, :breakdown_template
+    get "/drivers/import-template.csv", ReportExportController, :driver_template
 
     ash_authentication_live_session :user_authenticated,
       on_mount: [
